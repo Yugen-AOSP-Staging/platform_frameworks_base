@@ -6319,6 +6319,12 @@ public abstract class Context {
     public static final String APP_OPS_SERVICE = "appops";
 
     /**
+     * System service name for the PowerInsightService.
+     */
+    @Hide
+    public static final String POWER_INSIGHT_SERVICE = "power_insight";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link android.app.role.RoleManager}
      * for managing roles.
      *
