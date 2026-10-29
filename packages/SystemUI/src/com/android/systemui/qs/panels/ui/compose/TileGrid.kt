@@ -33,8 +33,9 @@ fun ContentScope.TileGrid(
     listening: () -> Boolean = { true },
     enableRevealEffect: Boolean = false,
 ) {
+    val gridLayout = viewModel.gridLayout
     val tiles = viewModel.tileViewModels
-    with(viewModel.gridLayout) {
+    with(gridLayout) {
         TileGrid(
             tiles = tiles,
             modifier = modifier,
