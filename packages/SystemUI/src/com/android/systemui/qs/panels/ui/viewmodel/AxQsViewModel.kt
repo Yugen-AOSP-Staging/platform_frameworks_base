@@ -213,6 +213,13 @@ constructor(
             initialValue = false,
             source = repository.quickPanelOnLeft,
         )
+    val customStyle by
+        hydrator.hydratedStateOf(
+            traceName = "customStyle",
+            initialValue = repository.customStyle.value,
+            source = repository.customStyle,
+        )
+
     val headerTopMargin by
         hydrator.hydratedStateOf(
             traceName = "headerTopMargin",
