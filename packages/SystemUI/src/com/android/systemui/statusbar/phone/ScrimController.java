@@ -181,6 +181,11 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
     private float mBouncerHiddenFraction = KeyguardBouncerConstants.EXPANSION_HIDDEN;
 
     private float getDefaultScrimAlpha(boolean ignoreCurrentState) {
+        if (!ignoreCurrentState && !isShadeBlurCurrentlySupported()
+                && (mState == ScrimState.UNLOCKED || mState == ScrimState.SHADE_LOCKED
+                        || (mState == ScrimState.KEYGUARD && mQsExpansion > 0))) {
+            return BUSY_SCRIM_ALPHA;
+        }
         if (Flags.bouncerUiRevamp() && isBlurCurrentlySupported()) {
             // Hack to not make the shade transparent when shade blur is not enabled.
             if (!Flags.notificationShadeBlur() && !ignoreCurrentState) {
@@ -560,11 +565,22 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
                     mWindowRootViewBlurInteractor.get().isBlurCurrentlySupported(),
                     this::handleBlurSupportedChanged);
         }
+        if (Flags.notificationShadeBlur()) {
+            collectFlow(behindScrim,
+                    mWindowRootViewBlurInteractor.get().isShadeBlurCurrentlySupported(),
+                    supported -> handleBlurSupportedChanged(isShadeBlurCurrentlySupported()));
+        }
     }
 
     private boolean isBlurCurrentlySupported() {
         return mWindowRootViewBlurInteractor.get()
                 .isBlurCurrentlySupported()
+                .getValue();
+    }
+
+    private boolean isShadeBlurCurrentlySupported() {
+        return mWindowRootViewBlurInteractor.get()
+                .isShadeBlurCurrentlySupported()
                 .getValue();
     }
 
@@ -590,6 +606,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
         }
         applyAndDispatchState();
     }
+
 
     // TODO(b/270984686) recompute scrim height accurately, based on shade contents.
     /** Set corner radius of the bottom edge of the Notification scrim. */
@@ -1071,7 +1088,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
                     mBehindAlpha = 1;
                     mNotificationsAlpha = behindFraction * getDefaultScrimAlpha();
                 } else {
-                    if (Flags.notificationShadeBlur() && isBlurCurrentlySupported()) {
+                    if (Flags.notificationShadeBlur() && isShadeBlurCurrentlySupported()) {
                         // TODO (b/390730594): match any spec for controlling alpha based on shade
                         //  expansion fraction.
                         mBehindAlpha = mState.getBehindAlpha() * mPanelExpansionFraction;
@@ -1699,11 +1716,11 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
     }
 
     private int getNotificationsScrimColor() {
-        return ShadeColors.notificationScrim(mContext, isBlurCurrentlySupported());
+        return ShadeColors.notificationScrim(mContext, isShadeBlurCurrentlySupported());
     }
 
     private int getShadePanelColor() {
-        return ShadeColors.shadePanel(mContext, isBlurCurrentlySupported(), true);
+        return ShadeColors.shadePanel(mContext, isShadeBlurCurrentlySupported(), true);
     }
 
     private void onThemeChanged() {

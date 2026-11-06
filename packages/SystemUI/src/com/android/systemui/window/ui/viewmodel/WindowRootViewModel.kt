@@ -110,7 +110,7 @@ constructor(
         }
 
     val blurRadius: Flow<Float> =
-        blurInteractor.isBlurCurrentlySupported.flatMapLatest { blurSupported ->
+        blurInteractor.isShadeBlurCurrentlySupported.flatMapLatest { blurSupported ->
             if (blurSupported) {
                 combine(reEmitBlurRadius, _blurRadius) { _, _blurRadius -> _blurRadius }
             } else {
@@ -119,7 +119,7 @@ constructor(
         }
 
     val blurScale: Flow<Float> =
-        blurInteractor.isBlurCurrentlySupported.flatMapLatest { blurSupported ->
+        blurInteractor.isShadeBlurCurrentlySupported.flatMapLatest { blurSupported ->
             if (blurSupported) {
                 _blurScale
             } else {
@@ -136,8 +136,16 @@ constructor(
                         blurInteractor.isTrackingShadeMotion,
                         shadeInteractor.isUserInteracting,
                         shadeInteractor.isAnyExpanded,
-                    ) { keyguardShowing, isTrackingShadeMotion, userDraggingShade, anyExpanded ->
-                        keyguardShowing || isTrackingShadeMotion || userDraggingShade || anyExpanded
+                        blurInteractor.isShadeBlurCurrentlySupported,
+                    ) {
+                        keyguardShowing,
+                        isTrackingShadeMotion,
+                        userDraggingShade,
+                        anyExpanded,
+                        shadeBlurSupported ->
+                        keyguardShowing ||
+                            (shadeBlurSupported &&
+                                (isTrackingShadeMotion || userDraggingShade || anyExpanded))
                     }
                 } else {
                     flowOf(false)

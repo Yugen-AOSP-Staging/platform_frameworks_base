@@ -282,8 +282,13 @@ constructor(
                 animationRadius * ANIMATION_BLUR_FRACTION)
         val qsExpandedRatio =
             ShadeInterpolation.getNotificationScrimAlpha(qsPanelExpansion) * shadeExpansion
-        combinedBlur = max(combinedBlur, blurUtils.blurRadiusOfRatio(qsExpandedRatio))
-        combinedBlur = max(combinedBlur, blurUtils.blurRadiusOfRatio(transitionToFullShadeProgress))
+        if (windowRootViewBlurInteractor.isShadeBlurEnabled.value) {
+            combinedBlur = max(combinedBlur, blurUtils.blurRadiusOfRatio(qsExpandedRatio))
+            combinedBlur =
+                max(combinedBlur, blurUtils.blurRadiusOfRatio(transitionToFullShadeProgress))
+        } else {
+            combinedBlur = 0f
+        }
         var shadeRadius = max(combinedBlur, wakeAndUnlockBlurRadius)
 
         if (areBlursDisabledForAppLaunch || blursDisabledForUnlock) {
@@ -513,6 +518,13 @@ constructor(
     }
 
     private fun initBlurListeners() {
+        applicationScope.launch {
+            windowRootViewBlurInteractor.isShadeBlurEnabled.collect {
+                if (::root.isInitialized) {
+                    scheduleUpdate()
+                }
+            }
+        }
         if (!Flags.bouncerUiRevamp()) return
 
         windowRootViewBlurInteractor.registerBlurAppliedListener { appliedBlurRadius ->

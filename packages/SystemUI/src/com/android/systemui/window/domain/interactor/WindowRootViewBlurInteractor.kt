@@ -115,6 +115,10 @@ constructor(
      */
     val isBlurCurrentlySupported: StateFlow<Boolean> = repository.isBlurSupported
 
+    val isShadeBlurCurrentlySupported: StateFlow<Boolean> = repository.isShadeBlurSupported
+
+    val isShadeBlurEnabled: StateFlow<Boolean> = repository.isShadeBlurEnabled
+
     /**
      * Whether the blurred wallpaper is supported when the shade is expanded. `false` on Desktop.
      */

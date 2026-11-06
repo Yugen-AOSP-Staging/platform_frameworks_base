@@ -6870,6 +6870,12 @@ public final class Settings {
         public static final String SCREEN_FLASH_NOTIFICATION = "screen_flash_notification";
 
         /**
+         * Whether blur is enabled for Quick Settings and the notification shade.
+         */
+        @Hide
+        public static final String QS_BLUR_ENABLED = "qs_blur_enabled";
+
+        /**
          * Setting to enable CV (proprietary)
          */
         @Hide
