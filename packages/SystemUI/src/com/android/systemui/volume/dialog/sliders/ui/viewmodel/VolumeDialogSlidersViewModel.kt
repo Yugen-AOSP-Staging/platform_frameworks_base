@@ -51,7 +51,7 @@ constructor(
     val showBlur = isVolumeAndPowerBlurEnabled && isVolumeDialogVertical
 
     val sliders: Flow<VolumeDialogSliderUiModel> =
-        slidersInteractor.sliders
+        (if (isVolumeDialogVertical) slidersInteractor.compactSliders else slidersInteractor.sliders)
             .map { slidersModel ->
                 volumeDialogLogger.onVolumeSlidersUpdated(
                     slidersModel.slider.audioStream,
