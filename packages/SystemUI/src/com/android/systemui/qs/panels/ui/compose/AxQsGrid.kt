@@ -228,13 +228,13 @@ private fun <T> packItems(
 fun <T> fitAxQsGridItems(
     items: List<AxQsGridItem<T>>,
     columns: Int,
-    maxRows: Int,
+    maxRows: Int?,
 ): List<AxQsGridItem<T>> = packItems(items, columns, maxRows).map { it.item }
 
 fun <T> canFitAxQsGridItems(
     items: List<AxQsGridItem<T>>,
     columns: Int,
-    maxRows: Int,
+    maxRows: Int?,
 ): Boolean = packItems(items, columns, maxRows).size == items.size
 
 fun <T> axQsGridRowCount(
@@ -243,7 +243,7 @@ fun <T> axQsGridRowCount(
     maxRows: Int?,
 ): Int = packItems(items, columns, maxRows).maxOfOrNull { it.row + it.item.span.rows } ?: 0
 
-data class AxQsGridRows(val controls: Int, val tiles: Int)
+data class AxQsGridRows(val controls: Int?, val tiles: Int)
 
 fun <T> axQsSharedGridRows(
     controlItems: List<AxQsGridItem<T>>,

@@ -544,7 +544,7 @@ private fun AxEditableGrid(
         if (boundedRows) {
             canFitAxQsSharedGrid(controls, controlColumns, tileCount, tileColumns)
         } else {
-            canFitAxQsGridItems(controls, controlColumns, AX_QS_CONTROL_MAX_ROWS)
+            canFitAxQsGridItems(controls, controlColumns, null)
         }
     }
     val fitsAfterControlRepack: (List<AxQsGridItem<AxEditGridValue>>) -> Boolean = { items ->
@@ -609,10 +609,10 @@ private fun AxEditableGrid(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val controlCapacityRows =
-            if (
-                boundedRows && listState.items.any { it.section == AxQsGridSection.TILES }
-            ) {
+        val controlCapacityRows: Int? =
+            if (!boundedRows) {
+                null
+            } else if (listState.items.any { it.section == AxQsGridSection.TILES }) {
                 AX_QS_CONTROL_MAX_ROWS - 1
             } else {
                 AX_QS_CONTROL_MAX_ROWS
@@ -724,27 +724,12 @@ private fun AxEditableGrid(
                 if (addItem is AxAddItem.Tile && !addItem.viewModel.isCurrent) {
                     editModeViewModel.addTile(addItem.viewModel.tileSpec)
                 }
-                if (item.section == AxQsGridSection.CONTROLS) {
+                if (item.section == AxQsGridSection.CONTROLS && controlCapacityRows != null) {
                     val controls =
                         listState.items.filter {
                             it.section == AxQsGridSection.CONTROLS
                         }
-                    if (
-                        !canFitAxQsGridItems(
-                            controls + item,
-                            controlColumns,
-                            if (
-                                boundedRows &&
-                                    listState.items.any {
-                                        it.section == AxQsGridSection.TILES
-                                    }
-                            ) {
-                                AX_QS_CONTROL_MAX_ROWS - 1
-                            } else {
-                                AX_QS_CONTROL_MAX_ROWS
-                            },
-                        )
-                    ) {
+                    if (!canFitAxQsGridItems(controls + item, controlColumns, controlCapacityRows)) {
                         listState.repack(controls.mapTo(mutableSetOf()) { it.id })
                     }
                 }
@@ -799,7 +784,17 @@ private fun AxEditableGridSection(
                 allowCircles = true,
             )
         val contentRows = axQsGridRowCount(items, columns, maxRows)
-        val visibleRows = contentRows.coerceAtLeast(1)
+        val extraDropRow =
+            if (
+                section == AxQsGridSection.CONTROLS &&
+                    listState.dragInProgress &&
+                    (maxRows == null || contentRows < maxRows)
+            ) {
+                1
+            } else {
+                0
+            }
+        val visibleRows = (contentRows + extraDropRow).coerceAtLeast(1)
         val gridBorder =
             if (section == AxQsGridSection.CONTROLS) {
                 Modifier.border(
@@ -823,6 +818,7 @@ private fun AxEditableGridSection(
                     .axQsDropTarget(
                         state = listState,
                         section = section,
+                        maxRows = maxRows,
                         sectionOf = { it.section },
                         transform = onTransformSection,
                         onDrop = onSave,
@@ -887,11 +883,32 @@ private fun AxEditableGridSection(
                                     }
                                 },
                             columns,
-                            maxRows ?: AxQsSpan.MAX_ROWS,
+                            maxRows,
                         )
                 }
                 val resizeItem: (AxQsSpan) -> Unit = { span ->
                     if (canResize(span)) listState.update(item.id) { it.copy(span = span) }
+                }
+                val canResizeAfterRepack: (AxQsSpan) -> Boolean = { span ->
+                    canFitAxQsGridItems(
+                        listState.items
+                            .filter { it.section == AxQsGridSection.CONTROLS }
+                            .map { current ->
+                                current.copy(
+                                    span = if (current.id == item.id) span else current.span,
+                                    position = null,
+                                )
+                            },
+                        columns,
+                        maxRows,
+                    )
+                }
+                val repackControls = {
+                    listState.repack(
+                        listState.items
+                            .filter { it.section == AxQsGridSection.CONTROLS }
+                            .mapTo(mutableSetOf()) { it.id }
+                    )
                 }
                 val finishResize: (AxQsSpan) -> Unit = { span ->
                     if (canResize(span)) {
@@ -1312,9 +1329,9 @@ private fun buildEditItems(
                 value = values.getValue(id).inSection(AxQsGridSection.TILES),
             )
         }
-    val rows =
+    val rows: Int? =
         if (layout == AxQsLayout.QS) {
-            AX_QS_CONTROL_MAX_ROWS
+            null
         } else {
             axQsSharedGridRows(controlItems, controlColumns, tileItems.size, tileColumns).controls
         }
