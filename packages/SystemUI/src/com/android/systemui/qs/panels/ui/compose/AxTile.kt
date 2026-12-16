@@ -163,12 +163,9 @@ fun ContentScope.AxTile(
         val surfaceRevealModifier: Modifier
         val contentRevealModifier: Modifier
         if (enableRevealEffect) {
-            val marginBottom =
-                with(LocalDensity.current) { QuickSettingsShade.Dimensions.VerticalPadding.toPx() }
             surfaceRevealModifier =
-                Modifier.verticalTactileSurfaceReveal(deltaY = marginBottom, label = tile.spec.spec)
-            contentRevealModifier =
-                Modifier.verticalFadeContentReveal(deltaY = marginBottom, label = tile.spec.spec)
+                Modifier.verticalTactileSurfaceReveal(label = tile.spec.spec)
+            contentRevealModifier = Modifier.verticalFadeContentReveal(label = tile.spec.spec)
         } else {
             surfaceRevealModifier = Modifier
             contentRevealModifier = Modifier

@@ -198,7 +198,7 @@ constructor(
 
     fun openOutput(device: MediaOutputDeviceModel, expandable: Expandable) {
         falsingSystem.runIfNotFalseTap(FalsingManager.MODERATE_PENALTY) {
-            device.onClick(expandable)
+            device.onClick?.invoke(null, expandable)
         }
     }
 
@@ -216,7 +216,7 @@ constructor(
     }
 
     private fun MediaSessionModel.dismissToken(): AxMediaDismissToken {
-        return AxMediaDismissToken(key, title, subtitle)
+        return AxMediaDismissToken(key, title, subtitle.orEmpty())
     }
 }
 

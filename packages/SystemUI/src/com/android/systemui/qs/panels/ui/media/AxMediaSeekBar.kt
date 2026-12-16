@@ -35,10 +35,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.android.systemui.media.controls.ui.drawable.SquigglyProgress
-import com.android.systemui.media.controls.ui.view.WaveformSeekBar
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
-import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.qs.panels.ui.viewmodel.AxMediaViewModel
 import com.android.systemui.res.R
 
@@ -81,9 +78,8 @@ internal fun MediaSeekBar(
             factory = { context ->
                 var start = Offset.Zero
                 var delta = Offset.Zero
-                WaveformSeekBar(context).apply {
+                SeekBar(context).apply {
                     layoutDirection = View.LAYOUT_DIRECTION_LTR
-                    splitTrack = false
                     setPadding(0, 0, 0, 0)
                     thumbOffset = 0
                     setOnTouchListener { view, event ->
@@ -150,25 +146,9 @@ internal fun MediaSeekBar(
                     val bgTint = ColorStateList.valueOf(colors.foreground.copy(alpha = 0.3f).toArgb())
                     stateHolder.lastProgressBackgroundTintList = bgTint
 
-                    seekBar.setWaveformColor(accent)
-                    seekBar.setThumbColor(accent)
                     seekBar.thumbTintList = tint
                     seekBar.progressTintList = tint
                     seekBar.progressBackgroundTintList = bgTint
-                }
-
-                val playing = session?.state == MediaSessionState.Playing && !seekBar.isPressed
-                val squiggly = seekBar.progressDrawable as? SquigglyProgress
-                if (squiggly != null) {
-                    if (squiggly.animate != playing) {
-                        squiggly.animate = playing
-                    }
-                    squiggly.setTint(accent)
-                }
-                if (playing) {
-                    seekBar.startWaveAnimation()
-                } else {
-                    seekBar.stopWaveAnimation()
                 }
             },
             modifier = Modifier.fillMaxWidth().height(height),

@@ -20,12 +20,14 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.view.ViewGroup
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.IntRect
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.battery.BatteryMeterViewController
 import com.android.systemui.clock.domain.interactor.ClockInteractor
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
@@ -48,6 +50,7 @@ import com.android.systemui.shade.domain.interactor.PrivacyChipInteractor
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
+import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.domain.interactor.ShadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
@@ -82,6 +85,7 @@ constructor(
     shadeDarkIconInteractor: ShadeDarkIconInteractor,
     mobileIconsInteractor: MobileIconsInteractor,
     val mobileIconsViewModel: dagger.Lazy<MobileIconsViewModel>,
+    private val batteryMeterViewControllerFactory: BatteryMeterViewController.Factory,
     val collapsedShadeHeaderStatusIconBlocklistInteractor:
         ShadeHeaderStatusIconBlocklistInteractor.Collapsed,
     val expandedShadeHeaderStatusIconBlocklistInteractor:
@@ -110,6 +114,10 @@ constructor(
 
     val clockViewModel = clockViewModelFactory.create(AmPmStyle.Gone)
 
+    val createBatteryMeterViewController:
+        (ViewGroup, StatusBarLocation) -> BatteryMeterViewController =
+        batteryMeterViewControllerFactory::create
+
     /** True if there is exactly one mobile connection. */
     val isSingleCarrier: Boolean by
         mobileIconsInteractor.isSingleCarrier.hydratedStateOf(
@@ -123,6 +131,16 @@ constructor(
             .hydratedStateOf(initialValue = emptyList())
 
     val carrierText: CharSequence? by carrierTextInteractor.carrierText.hydratedStateOf()
+
+    val longerDateText: String by
+        clockInteractor.formattedDateTexts
+            .map { it.longerDate }
+            .hydratedStateOf(initialValue = "")
+
+    val shorterDateText: String by
+        clockInteractor.formattedDateTexts
+            .map { it.shorterDate }
+            .hydratedStateOf(initialValue = "")
 
     val isInSatelliteMode: Boolean by
         carrierTextInteractor.isInSatelliteMode.hydratedStateOf(initialValue = false)

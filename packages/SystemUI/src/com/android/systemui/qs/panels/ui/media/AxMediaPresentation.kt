@@ -171,7 +171,7 @@ internal fun MediaAppIcon(
     modifier: Modifier = Modifier,
 ) {
     if (session != null) {
-        Icon(icon = session.appIcon, tint = tint, modifier = modifier.size(size).clip(CircleShape))
+        Icon(icon = session.appIconModel.appIcon, tint = tint, modifier = modifier.size(size).clip(CircleShape))
     } else {
         MaterialIcon(
             painter = painterResource(R.drawable.ic_music_note),

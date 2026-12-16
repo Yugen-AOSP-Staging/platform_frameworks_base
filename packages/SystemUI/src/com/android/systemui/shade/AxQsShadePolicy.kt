@@ -53,7 +53,7 @@ constructor(
     private val quickPanelOnLeft =
         repository.quickPanelOnLeft.stateIn(applicationScope, SharingStarted.Eagerly, false)
     private val customStyle =
-        repository.customStyle.stateIn(applicationScope, SharingStarted.Eagerly, false)
+        repository.customStyle.stateIn(applicationScope, SharingStarted.Eagerly, true)
 
     private var separateShadeCollapsing = false
 

@@ -290,7 +290,7 @@ private fun AxMediaCard(
             stringResource(
                 R.string.controls_media_playing_item_description,
                 session.title,
-                session.subtitle,
+                session.subtitle.orEmpty(),
                 session.appName,
             )
         } else if (lastMediaPackage != null) {

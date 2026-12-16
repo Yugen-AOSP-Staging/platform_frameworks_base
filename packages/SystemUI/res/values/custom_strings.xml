@@ -20,6 +20,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Adaptive brightness toggle -->
     <string name="accessibility_adaptive_brightness">Adaptive brightness</string>
+    <string name="accessibility_qs_edit_toggle_tile_size_action">toggle the tile\'s size</string>
+    <string name="ax_dynamic_bar_media_output">Media output</string>
 
     <!-- Status bar - icons -->
     <string name="status_bar_icons_title">Status bar icons</string>

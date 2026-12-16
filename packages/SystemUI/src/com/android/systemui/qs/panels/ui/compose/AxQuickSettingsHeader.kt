@@ -111,8 +111,6 @@ fun AxQuickSettingsHeader(
     modifier: Modifier = Modifier,
 ) {
     val foregroundColor = MaterialTheme.colorScheme.onSurface
-    val clockStyle = rememberClockStyle()
-    val clockHasEmbeddedDate = clockStyle in 1..3
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val landscape =
             LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -129,10 +127,8 @@ fun AxQuickSettingsHeader(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.Start,
             ) {
-                AxQuickSettingsClock(viewModel = viewModel, clockStyle = clockStyle)
-                if (!clockHasEmbeddedDate) {
-                    AxQuickSettingsDate(viewModel = viewModel)
-                }
+                AxQuickSettingsClock(viewModel = viewModel)
+                AxQuickSettingsDate(viewModel = viewModel)
             }
         }
         val endContent: @Composable () -> Unit = {
@@ -212,7 +208,7 @@ private fun AxStatusIcons(
     if (SystemStatusIconsInCompose.isEnabled) {
         SystemStatusIcons(
             viewModelFactory = viewModel.systemStatusIconsViewModelFactory,
-            systemStatusIconBlocklistInteractor = viewModel.systemStatusIconsBlockListInteractor,
+            systemStatusIconBlocklistInteractor = viewModel.emptySystemStatusIconBlocklistInteractor,
             tint = Color(foregroundColor),
             modifier = modifier,
         )
@@ -334,16 +330,12 @@ fun rememberClockStyle(): Int {
 fun AxQuickSettingsClock(
     viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
-    clockStyle: Int = rememberClockStyle(),
 ) {
-    val textColor = MaterialTheme.colorScheme.onSurface
-    when (clockStyle) {
-        0 -> AxHeaderClock(onClick = viewModel::onClockClicked, textColor = textColor, modifier = modifier)
-        1 -> AxCustomClockView(layoutRes = R.layout.qs_header_clock_chip, onClick = viewModel::onClockClicked, modifier = modifier)
-        2 -> AxCustomClockView(layoutRes = R.layout.qs_header_clock_oos, onClick = viewModel::onClockClicked, modifier = modifier)
-        3 -> AxCustomClockView(layoutRes = R.layout.qs_header_clock_analog, onClick = viewModel::onClockClicked, modifier = modifier)
-        else -> AxCustomClockView(layoutRes = R.layout.qs_header_clock_simple, onClick = viewModel::onClockClicked, modifier = modifier)
-    }
+    AxHeaderClock(
+        onClick = viewModel::onClockClicked,
+        textColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+    )
 }
 
 @Composable

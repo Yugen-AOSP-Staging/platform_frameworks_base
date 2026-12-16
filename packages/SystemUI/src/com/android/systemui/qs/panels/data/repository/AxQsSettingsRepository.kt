@@ -83,10 +83,10 @@ constructor(
     val splitShadeControlPositions: StateFlow<Map<String, AxQsGridPosition>> = positionsSetting(SPLIT_SHADE_CONTROL_POSITIONS)
 
     val customStyle: StateFlow<Boolean> =
-        intSetting(QS_STYLE, QS_STYLE_STOCK)
+        intSetting(QS_STYLE, QS_STYLE_CUSTOM)
             .map { it == QS_STYLE_CUSTOM }
             .distinctUntilChanged()
-            .stateIn(applicationScope, SharingStarted.Eagerly, false)
+            .stateIn(applicationScope, SharingStarted.Eagerly, true)
 
     val panelMode: StateFlow<AxQsPanelMode> =
         intSetting(PANEL_MODE, AxQsPanelMode.TOGETHER.settingValue)

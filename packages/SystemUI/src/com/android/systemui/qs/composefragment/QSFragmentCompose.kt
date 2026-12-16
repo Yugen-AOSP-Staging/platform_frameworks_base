@@ -103,6 +103,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.ElementMatcher
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutState
+import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -154,6 +155,7 @@ import com.android.systemui.qs.panels.shared.model.QSFragmentComposeClippingTabl
 import com.android.systemui.qs.panels.ui.compose.AxQuickSettingsHeader
 import com.android.systemui.qs.panels.ui.compose.AxQuickSettingsLayoutDefaults
 import com.android.systemui.qs.panels.ui.compose.EditMode
+import com.android.systemui.qs.panels.ui.compose.LocalAxQsExpansionProgress
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
@@ -186,7 +188,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import lineageos.providers.LineageSettings
 import com.android.systemui.qs.composefragment.ui.axFromQuickQuickSettingsToQuickSettings
 import com.android.systemui.qs.composefragment.ui.axQsEntrance
 import com.android.systemui.qs.composefragment.ui.editModeTransitionProgress
@@ -1076,11 +1077,6 @@ constructor(
                 }
             }
 
-        val BrightnessSlider: @Composable () -> Unit = {
-            Element(Elements.BrightnessSlider, modifier = Modifier) {
-                BrightnessSlider(viewModel, layoutState)
-            }
-        }
         Box(
             modifier =
                 Modifier.collapseExpandSemanticAction(
@@ -1089,7 +1085,6 @@ constructor(
                     .padding(horizontal = qsHorizontalMargin())
         ) {
             QuickQuickSettingsLayout(
-                brightness = BrightnessSlider,
                 tiles = Tiles,
                 media = Media,
                 mediaInRow = viewModel.qqsMediaInRow,
@@ -1148,11 +1143,29 @@ constructor(
             ) {
                 val containerViewModel = viewModel.containerViewModel
                 Spacer(modifier = Modifier.height { qqsPadding + qsExtraPadding.roundToPx() })
-                val BrightnessSlider: @Composable () -> Unit = {
-                    Element(Elements.BrightnessSlider, modifier = Modifier) {
-                        BrightnessSlider(viewModel, layoutState)
+                val BrightnessSlider =
+                    @Composable {
+                        Box(
+                            Modifier.systemGestureExclusionInShade(
+                                enabled = {
+                                    layoutState.transitionState is TransitionState.Idle &&
+                                        viewModel.isNotTransitioning
+                                }
+                            )
+                        ) {
+                            AlwaysDarkMode {
+                                BrightnessSliderContainer(
+                                    viewModel = containerViewModel.brightnessSliderViewModel,
+                                    containerColors =
+                                        ContainerColors(
+                                            Color.Transparent,
+                                            ContainerColors.defaultContainerColor,
+                                        ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                     }
-                }
                 // When always compose is false, this will always be true, and
                 // we'll be listening whenever this is composed. When always
                 // compose is true, we look a the second condition and we'll
