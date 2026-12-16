@@ -240,6 +240,8 @@ private fun ContentScope.QuickSettingsScene(
         // a background that extends to the edges.
         ShadePanelScrim(viewModel.isTransparencyEnabled)
 
+        val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+        val useModularPanel = modularPanel.axQsViewModel.customStyle
         val sceneState =
             rememberMutableSceneTransitionLayoutState(
                 initialScene =
@@ -285,26 +287,41 @@ private fun ContentScope.QuickSettingsScene(
                         headerViewModel,
                         this@QuickSettingsScene.verticalOverscrollEffect,
                         { isTransitioningFromQuickSettingsToShade },
-                        modularQsPanelFactory,
+                        modularPanel,
                     )
                 }
             }
 
             scene(Edit) {
                 Element(Edit.rootElementKey, Modifier) {
-                    GridAnchor()
-                    EditMode(
-                        viewModel.qsContainerViewModel.editModeViewModel,
-                        Modifier.testTag("edit_mode_scene")
-                            // Apply horizontal display cutout padding to cover landscape mode.
-                            .windowInsetsPadding(
-                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-                            )
-                            .padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding)
-                            .padding(
-                                top = with(density) { headerViewModel.statusBarHeightPx.toDp() }
-                            ),
-                    )
+                    if (useModularPanel) {
+                        ModularQsEdit(
+                            panel = modularPanel,
+                            containerViewModel = viewModel.qsContainerViewModel,
+                            modifier =
+                                Modifier.testTag("edit_mode_scene")
+                                    .windowInsetsPadding(
+                                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                                    )
+                                    .padding(
+                                        top = with(density) { headerViewModel.statusBarHeightPx.toDp() }
+                                    ),
+                        )
+                    } else {
+                        GridAnchor()
+                        EditMode(
+                            viewModel.qsContainerViewModel.editModeViewModel,
+                            Modifier.testTag("edit_mode_scene")
+                                // Apply horizontal display cutout padding to cover landscape mode.
+                                .windowInsetsPadding(
+                                    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                                )
+                                .padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding)
+                                .padding(
+                                    top = with(density) { headerViewModel.statusBarHeightPx.toDp() }
+                                ),
+                        )
+                    }
                 }
             }
         }
@@ -403,7 +420,7 @@ private fun ContentScope.QuickSettingsContent(
     headerViewModel: ShadeHeaderViewModel,
     verticalOverscrollEffect: OverscrollEffect,
     isTransitioningFromQuickSettingsToShade: () -> Boolean,
-    modularQsPanelFactory: ModularQsPanelFactory,
+    modularPanel: ModularQsPanel,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
 
@@ -444,7 +461,6 @@ private fun ContentScope.QuickSettingsContent(
         // ############## SCROLLING ################
 
         val scrollState = rememberScrollState()
-        val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
         val useModularPanel = modularPanel.axQsViewModel.customStyle
         // When animating into the scene, we don't want it to be able to scroll, as it could mess
         // up with the expansion animation.
@@ -484,6 +500,7 @@ private fun ContentScope.QuickSettingsContent(
                             panel = modularPanel,
                             scrollState = scrollState,
                             showHeader = true,
+                            containerViewModel = viewModel.qsContainerViewModel,
                             modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
                         )
                     }

@@ -215,7 +215,7 @@ internal fun axQsControlShape(
     }
 }
 
-internal val AxQsControlCornerRadius = 24.dp
+internal val AxQsControlCornerRadius = 20.dp
 private val HorizontalSliderCornerRadius = 12.dp
 private val VerticalSliderShape = RoundedCornerShape(30)
 private val HorizontalSliderShape = RoundedCornerShape(HorizontalSliderCornerRadius)

@@ -17,6 +17,7 @@
 package com.android.systemui.qs.panels.ui.compose
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.service.quicksettings.Tile.STATE_ACTIVE
 import android.service.quicksettings.Tile.STATE_INACTIVE
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -68,21 +70,31 @@ val LocalTileScale = staticCompositionLocalOf { 1f }
 
 @Composable
 fun computeTileScale(): Float {
-    val sw = LocalConfiguration.current.smallestScreenWidthDp
-    return (sw / 411f).coerceAtMost(1f)
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current.density
+    val displayMetrics = Resources.getSystem().displayMetrics
+    val physicalWidthPx = minOf(displayMetrics.widthPixels, displayMetrics.heightPixels)
+    val qsRenderDensity = physicalWidthPx / 420f
+    return if (configuration.smallestScreenWidthDp >= 600) {
+        1.0f
+    } else if (density > 0f) {
+        (qsRenderDensity / density).coerceIn(0.85f, 1.15f)
+    } else {
+        1.0f
+    }
 }
 
 object AxTileDefaults {
-    val LargeIconSize = 26.dp
+    val LargeIconSize = 24.dp
     val IconSize = 24.dp
     val TileHeight = 72.dp
-    val TileSpacing = 16.dp
+    val TileSpacing = 22.dp
     val InactiveCornerRadius = 50.dp
     val DividerWidth = 1.dp
     val DividerHeight = 16.dp
-    val IconDividerSpacing = 12.dp
-    val DividerLabelSpacing = 14.dp
-    val LargeTileStartPadding = 16.dp
+    val IconDividerSpacing = 11.dp
+    val DividerLabelSpacing = 11.dp
+    val LargeTileStartPadding = 12.dp
     val LargeTileEndPadding = 16.dp
 
     @Composable

@@ -66,10 +66,10 @@ import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.tiles.ringer.RingerSliderTileContent
+import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.qs.ui.composable.QuickSettingsTheme
 import com.android.systemui.res.R
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
-import kotlin.math.abs
 
 @Composable
 internal fun ContentScope.AxQsMixedGrid(
@@ -78,6 +78,7 @@ internal fun ContentScope.AxQsMixedGrid(
     axQsViewModel: AxQsViewModel,
     mediaViewModel: AxMediaViewModel,
     detailsViewModel: DetailsViewModel? = null,
+    containerViewModel: QuickSettingsContainerViewModel? = null,
     qqs: Boolean,
     listening: () -> Boolean,
     brightnessSliderViewModel: BrightnessSliderViewModel,
@@ -85,7 +86,8 @@ internal fun ContentScope.AxQsMixedGrid(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
-    val tiles = viewModel.containerViewModel.tileGridViewModel.tileViewModels
+    val activeContainerViewModel = containerViewModel ?: viewModel.containerViewModel
+    val tiles = activeContainerViewModel.tileGridViewModel.tileViewModels
     val values = LinkedHashMap<String, AxQsGridValue>()
     tiles.forEach { tile -> values[tile.spec.spec] = AxQsGridValue.Tile(tile) }
     AxQsControl.entries.forEach { control -> values[control.id] = AxQsGridValue.Control(control) }
@@ -305,7 +307,7 @@ internal fun ContentScope.AxQsMixedGrid(
                         AxQQS(
                             toolbarViewModel = toolbarViewModel,
                             shadeHeaderViewModel =
-                                viewModel.containerViewModel.shadeHeaderViewModel,
+                                activeContainerViewModel.shadeHeaderViewModel,
                             controlItems = fittedControlItems,
                             tileItems = tileItems,
                             controlColumns = controlColumns,
@@ -353,7 +355,7 @@ internal fun ContentScope.AxQsMixedGrid(
                 splitShade ->
                     AxQS(
                         toolbarViewModel = toolbarViewModel,
-                        shadeHeaderViewModel = viewModel.containerViewModel.shadeHeaderViewModel,
+                        shadeHeaderViewModel = activeContainerViewModel.shadeHeaderViewModel,
                         isFullyVisible = { viewModel.isQsFullyExpanded && !viewModel.isEditing },
                         controlItems = fittedControlItems,
                         tileItems = tileItems,
@@ -378,7 +380,7 @@ internal fun ContentScope.AxQsMixedGrid(
                 else ->
                     AxQS(
                         toolbarViewModel = toolbarViewModel,
-                        shadeHeaderViewModel = viewModel.containerViewModel.shadeHeaderViewModel,
+                        shadeHeaderViewModel = activeContainerViewModel.shadeHeaderViewModel,
                         isFullyVisible = { viewModel.isQsFullyExpanded && !viewModel.isEditing },
                         controlItems = fittedControlItems,
                         tileItems = tileItems,
@@ -428,13 +430,11 @@ private fun ContentScope.AxLiveTile(
 ) {
     val coroutineScope = rememberCoroutineScope()
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val isSquare = abs(maxWidth.value - maxHeight.value) < 1f
         val shapeOverride =
             when {
-                item.span == AxQsSpan.TileDefault && isSquare -> CircleShape
-                item.span.columns > 1 || item.span.rows > 1 ->
-                    RoundedCornerShape(AxQsControlCornerRadius)
-                else -> null
+                item.span.columns == 1 && item.span.rows == 1 -> CircleShape
+                item.span.columns > 1 && item.span.rows == 1 -> RoundedCornerShape(percent = 50)
+                else -> RoundedCornerShape(AxQsControlCornerRadius)
             }
         this@AxLiveTile.AxTile(
             tile = tile,

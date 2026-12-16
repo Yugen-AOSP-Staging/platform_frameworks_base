@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -151,10 +152,10 @@ fun ContentScope.AxTile(
             }
 
         val defaultTileShape =
-            if (span.columns > 1 || span.rows > 1) {
-                RoundedCornerShape(AxQsControlCornerRadius)
-            } else {
-                AxTileColorsDefaults.animateTileShapeAsState(uiState.visualState).value
+            when {
+                span.columns == 1 && span.rows == 1 -> CircleShape
+                span.columns > 1 && span.rows == 1 -> RoundedCornerShape(percent = 50)
+                else -> RoundedCornerShape(AxQsControlCornerRadius)
             }
         val tileShape = tileShapeOverride ?: defaultTileShape
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")

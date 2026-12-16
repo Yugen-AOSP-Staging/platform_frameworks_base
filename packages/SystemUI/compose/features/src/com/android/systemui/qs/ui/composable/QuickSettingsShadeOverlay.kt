@@ -403,21 +403,31 @@ private fun ContentScope.QuickSettingsContainer(
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {
-                val showScrollbar =
-                    booleanResource(R.bool.config_enableScrollbarInDualShadeQSEditMode)
-                val horizontalPadding = QuickSettingsShade.Dimensions.HorizontalPadding
-                // If the scrollbar is enabled, the horizontal padding will be
-                // set in the scrollable content instead of in the container so
-                // that to position the scrollbar at the edge.
-                EditMode(
-                    viewModel = containerViewModel.editModeViewModel,
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(vertical = QuickSettingsShade.Dimensions.VerticalPadding)
-                            .thenIf(!showScrollbar) {
-                                Modifier.padding(horizontal = horizontalPadding)
-                            },
-                )
+                if (useModularPanel) {
+                    ModularQsEdit(
+                        panel = modularPanel,
+                        containerViewModel = containerViewModel,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(vertical = QuickSettingsShade.Dimensions.VerticalPadding),
+                    )
+                } else {
+                    val showScrollbar =
+                        booleanResource(R.bool.config_enableScrollbarInDualShadeQSEditMode)
+                    val horizontalPadding = QuickSettingsShade.Dimensions.HorizontalPadding
+                    // If the scrollbar is enabled, the horizontal padding will be
+                    // set in the scrollable content instead of in the container so
+                    // that to position the scrollbar at the edge.
+                    EditMode(
+                        viewModel = containerViewModel.editModeViewModel,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(vertical = QuickSettingsShade.Dimensions.VerticalPadding)
+                                .thenIf(!showScrollbar) {
+                                    Modifier.padding(horizontal = horizontalPadding)
+                                },
+                    )
+                }
             }
 
             ShadeBodyState.TileDetails -> {
@@ -434,6 +444,7 @@ private fun ContentScope.QuickSettingsContainer(
                         panel = modularPanel,
                         scrollState = rememberScrollState(),
                         showHeader = false,
+                        containerViewModel = containerViewModel,
                         modifier = Modifier.sysuiResTag("quick_settings_panel"),
                     )
                 } else {

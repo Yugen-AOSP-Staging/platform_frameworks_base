@@ -136,6 +136,10 @@ import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.composefragment.LocalBlurEnabled
+import com.android.systemui.qs.ui.composable.ModularQsEdit
+import com.android.systemui.qs.ui.composable.ModularQsGrid
+import com.android.systemui.qs.ui.composable.ModularQsPanelFactory
+import com.android.systemui.qs.ui.composable.rememberModularQsPanel
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.TileRevealFlag
@@ -178,6 +182,7 @@ constructor(
     private val contentViewModelFactory: ShadeSceneContentViewModel.Factory,
     private val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
     private val notificationRulesParentViewModelFactory: NotificationRulesParentViewModel.Factory,
+    private val modularQsPanelFactory: ModularQsPanelFactory,
     private val jankMonitor: InteractionJankMonitor,
 ) : ExclusiveActivatable(), Scene {
 
@@ -230,6 +235,7 @@ constructor(
                 headerViewModel = headerViewModel,
                 notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
                 notificationRulesParentViewModel = notificationRulesParentViewModel,
+                modularQsPanelFactory = modularQsPanelFactory,
                 jankMonitor = jankMonitor,
                 modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
                 shadeSession = shadeSession,
@@ -262,6 +268,7 @@ private fun ContentScope.ShadeScene(
     headerViewModel: ShadeHeaderViewModel,
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
+    modularQsPanelFactory: ModularQsPanelFactory,
     jankMonitor: InteractionJankMonitor,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
@@ -274,6 +281,7 @@ private fun ContentScope.ShadeScene(
             headerViewModel = headerViewModel,
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
             notificationRulesParentViewModel = notificationRulesParentViewModel,
+            modularQsPanelFactory = modularQsPanelFactory,
             modifier = modifier,
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
@@ -288,6 +296,7 @@ private fun ContentScope.ShadeScene(
             headerViewModel = headerViewModel,
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
             notificationRulesParentViewModel = notificationRulesParentViewModel,
+            modularQsPanelFactory = modularQsPanelFactory,
             modifier = modifier,
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
@@ -303,12 +312,19 @@ private fun ContentScope.SingleShade(
     headerViewModel: ShadeHeaderViewModel,
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
+    modularQsPanelFactory: ModularQsPanelFactory,
     jankMonitor: InteractionJankMonitor,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
     val cutoutInsets = WindowInsets.displayCutout
+    val qsContainerViewModel =
+        rememberViewModel("SingleShade-qs-container") {
+            viewModel.qsContainerViewModelFactory.create(supportsBrightnessMirroring = true)
+        }
+    val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+    val useModularPanel = modularPanel.axQsViewModel.customStyle
 
     if (!TileRevealFlag.isEnabledInSingleShade) {
         val tileSquishiness by
@@ -515,20 +531,34 @@ private fun ContentScope.SingleShade(
                                             Modifier
                                         }
 
-                                    QuickQuickSettings(
-                                        qqsViewModel,
-                                        listening = { listening },
-                                        modifier =
-                                            Modifier.sysuiResTag("quick_qs_panel")
-                                                .then(revealModifier),
-                                        enableRevealEffect = enableRevealEffect,
-                                    )
+                                    if (useModularPanel) {
+                                        ModularQsGrid(
+                                            panel = modularPanel,
+                                            scrollState = rememberScrollState(),
+                                            showHeader = false,
+                                            containerViewModel = qsContainerViewModel,
+                                            qqs = true,
+                                            fullyExpanded = false,
+                                            modifier =
+                                                Modifier.sysuiResTag("quick_qs_panel")
+                                                    .then(revealModifier),
+                                        )
+                                    } else {
+                                        QuickQuickSettings(
+                                            qqsViewModel,
+                                            listening = { listening },
+                                            modifier =
+                                                Modifier.sysuiResTag("quick_qs_panel")
+                                                    .then(revealModifier),
+                                            enableRevealEffect = enableRevealEffect,
+                                        )
+                                    }
                                 }
                             }
                         },
                     media = {
                         if (isAlwaysComposedContentVisible()) {
-                            if (viewModel.isQsEnabled && viewModel.showMedia) {
+                            if (!useModularPanel && viewModel.isQsEnabled && viewModel.showMedia) {
                                 val expansion = {
                                     if (Flags.mediaComposeCompressedDefaultTransition()) {
                                         val state = layoutState.transitionState
@@ -811,6 +841,7 @@ private fun ContentScope.SplitShade(
     headerViewModel: ShadeHeaderViewModel,
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
+    modularQsPanelFactory: ModularQsPanelFactory,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
@@ -823,6 +854,8 @@ private fun ContentScope.SplitShade(
         rememberViewModel(traceName = "SplitShade.QSContainerViewModel") {
             viewModel.qsContainerViewModelFactory.create(supportsBrightnessMirroring = true)
         }
+    val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+    val useModularPanel = modularPanel.axQsViewModel.customStyle
 
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_split)
     val navBarBottomHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -950,48 +983,69 @@ private fun ContentScope.SplitShade(
                                                     unbounded = true,
                                                 )
                                         ) {
-                                            QuickSettingsContent(
-                                                qsContainerViewModel,
-                                                mediaInRow = false,
-                                                mediaSquishiness =
-                                                    if (TileRevealFlag.isEnabledInSingleShade) {
-                                                        { 1f }
-                                                    } else {
-                                                        { tileSquishiness }
-                                                    },
-                                                // In Split Shade, the notification scrim does not
-                                                // slide down from the top of the screen.
-                                                enableRevealEffect = false,
+                                            if (useModularPanel) {
+                                                ModularQsGrid(
+                                                    panel = modularPanel,
+                                                    scrollState = rememberScrollState(),
+                                                    showHeader = false,
+                                                    containerViewModel = qsContainerViewModel,
+                                                    qqs = false,
+                                                    fullyExpanded = true,
+                                                )
+                                            } else {
+                                                QuickSettingsContent(
+                                                    qsContainerViewModel,
+                                                    mediaInRow = false,
+                                                    mediaSquishiness =
+                                                        if (TileRevealFlag.isEnabledInSingleShade) {
+                                                            { 1f }
+                                                        } else {
+                                                            { tileSquishiness }
+                                                        },
+                                                    // In Split Shade, the notification scrim does not
+                                                    // slide down from the top of the screen.
+                                                    enableRevealEffect = false,
+                                                )
+                                            }
+                                        }
+                                        if (!useModularPanel) {
+                                            FooterActionsWithAnimatedVisibility(
+                                                viewModel = footerActionsViewModel,
+                                                isCustomizing = false,
+                                                customizingAnimationDuration = 0,
+                                                modifier =
+                                                    Modifier.align(Alignment.CenterHorizontally)
+                                                        .sysuiResTag("qs_footer_actions"),
                                             )
                                         }
-                                        FooterActionsWithAnimatedVisibility(
-                                            viewModel = footerActionsViewModel,
-                                            isCustomizing = false,
-                                            customizingAnimationDuration = 0,
-                                            modifier =
-                                                Modifier.align(Alignment.CenterHorizontally)
-                                                    .sysuiResTag("qs_footer_actions"),
-                                        )
                                     }
                                 }
                             }
 
                             scene(Edit) {
                                 Element(Edit.rootElementKey, Modifier) {
-                                    GridAnchor()
-                                    EditMode(
-                                        qsContainerViewModel.editModeViewModel,
-                                        Modifier.testTag("edit_mode_scene")
-                                            .padding(
-                                                horizontal =
-                                                    qsDimensions?.contentPaddingHorizontal
-                                                        ?: dimensionResource(
-                                                            id =
-                                                                R.dimen
-                                                                    .overlay_qs_layout_horizontal_padding
-                                                        )
-                                            ),
-                                    )
+                                    if (useModularPanel) {
+                                        ModularQsEdit(
+                                            panel = modularPanel,
+                                            containerViewModel = qsContainerViewModel,
+                                            modifier = Modifier.testTag("edit_mode_scene"),
+                                        )
+                                    } else {
+                                        GridAnchor()
+                                        EditMode(
+                                            qsContainerViewModel.editModeViewModel,
+                                            Modifier.testTag("edit_mode_scene")
+                                                .padding(
+                                                    horizontal =
+                                                        qsDimensions?.contentPaddingHorizontal
+                                                            ?: dimensionResource(
+                                                                id =
+                                                                    R.dimen
+                                                                        .overlay_qs_layout_horizontal_padding
+                                                            )
+                                                ),
+                                        )
+                                    }
                                 }
                             }
                         }
