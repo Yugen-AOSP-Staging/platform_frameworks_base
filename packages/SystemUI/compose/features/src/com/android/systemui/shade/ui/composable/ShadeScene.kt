@@ -44,6 +44,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -134,6 +135,7 @@ import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
+import com.android.systemui.qs.composefragment.LocalBlurEnabled
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.TileRevealFlag
@@ -221,16 +223,18 @@ constructor(
             }
         val animatedBlurRadiusPxState: Float by
             animateFloatAsState(targetValue = targetBlur, label = "Shade-blurRadius")
-        ShadeScene(
-            notificationStackScrollView.get(),
-            viewModel = viewModel,
-            headerViewModel = headerViewModel,
-            notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            notificationRulesParentViewModel = notificationRulesParentViewModel,
-            jankMonitor = jankMonitor,
-            modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
-            shadeSession = shadeSession,
-        )
+        CompositionLocalProvider(LocalBlurEnabled provides viewModel.isTransparencyEnabled) {
+            ShadeScene(
+                notificationStackScrollView.get(),
+                viewModel = viewModel,
+                headerViewModel = headerViewModel,
+                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                notificationRulesParentViewModel = notificationRulesParentViewModel,
+                jankMonitor = jankMonitor,
+                modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
+                shadeSession = shadeSession,
+            )
+        }
     }
 
     companion object {

@@ -124,11 +124,11 @@ constructor(
      * render a fully-opaque shade container (`false`).
      */
     val isTransparencyEnabled: Boolean by
-        windowRootViewBlurInteractor.isBlurCurrentlySupported
+        windowRootViewBlurInteractor.isShadeBlurCurrentlySupported
             .map { it && windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported }
             .hydratedStateOf(
                 initialValue =
-                    windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                    windowRootViewBlurInteractor.isShadeBlurCurrentlySupported.value &&
                         windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
             )
 
@@ -186,7 +186,7 @@ constructor(
      */
     fun calculateTargetBlurRadius(transitionState: TransitionState): Float {
         return when {
-            !windowRootViewBlurInteractor.isBlurCurrentlySupported.value -> 0f
+            !windowRootViewBlurInteractor.isShadeBlurCurrentlySupported.value -> 0f
             Overlays.QuickSettingsShade !in transitionState.currentOverlays -> 0f
             Overlays.Bouncer in transitionState.currentOverlays -> blurConfig.maxBlurRadiusPx
             else -> 0f

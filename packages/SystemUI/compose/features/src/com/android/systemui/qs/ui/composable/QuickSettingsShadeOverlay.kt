@@ -47,6 +47,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
@@ -105,6 +106,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpPlaceholder
+import com.android.systemui.qs.composefragment.LocalBlurEnabled
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
@@ -153,6 +155,7 @@ constructor(
     private val quickSettingsContainerViewModelFactory: QuickSettingsContainerViewModel.Factory,
     private val notificationStackScrollView: Lazy<NotificationScrollView>,
     private val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
+    private val modularQsPanelFactory: ModularQsPanelFactory,
 ) : Overlay {
 
     override val key = Overlays.QuickSettingsShade
@@ -259,10 +262,15 @@ constructor(
                     }
                 },
             ) {
-                QuickSettingsContainer(
-                    contentViewModel = contentViewModel,
-                    containerViewModel = quickSettingsContainerViewModel,
-                )
+                CompositionLocalProvider(
+                    LocalBlurEnabled provides contentViewModel.isTransparencyEnabled
+                ) {
+                    QuickSettingsContainer(
+                        contentViewModel = contentViewModel,
+                        containerViewModel = quickSettingsContainerViewModel,
+                        modularQsPanelFactory = modularQsPanelFactory,
+                    )
+                }
             }
             SnoozableHeadsUpPlaceholder(
                 tag = "QSShadeOverlay",
@@ -294,9 +302,12 @@ private fun useBrightnessMirrorInOverlay(): Boolean {
 private fun ContentScope.QuickSettingsContainer(
     contentViewModel: QuickSettingsShadeOverlayContentViewModel,
     containerViewModel: QuickSettingsContainerViewModel,
+    modularQsPanelFactory: ModularQsPanelFactory,
     modifier: Modifier = Modifier,
 ) {
     val isEditing = containerViewModel.editModeViewModel.isEditing
+    val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+    val useModularPanel = modularPanel.axQsViewModel.customStyle
     val tileDetails =
         if (QsDetailedView.isEnabled) {
             containerViewModel.detailsViewModel.activeTileDetails
@@ -418,16 +429,25 @@ private fun ContentScope.QuickSettingsContainer(
             }
 
             ShadeBodyState.Default -> {
-                QuickSettingsLayout(
-                    qsContainerViewModel = containerViewModel,
-                    contentViewModel = contentViewModel,
-                    toolbarViewModelFactory = contentViewModel.toolbarViewModelFactory,
-                    buildNumberViewModelFactory = contentViewModel.buildNumberViewModelFactory,
-                    isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
-                    volumeSliderViewModel = contentViewModel.volumeSliderViewModel,
-                    audioDetailsViewModelFactory = contentViewModel.audioDetailsViewModelFactory,
-                    modifier = Modifier.sysuiResTag("quick_settings_panel"),
-                )
+                if (useModularPanel) {
+                    ModularQsGrid(
+                        panel = modularPanel,
+                        scrollState = rememberScrollState(),
+                        showHeader = false,
+                        modifier = Modifier.sysuiResTag("quick_settings_panel"),
+                    )
+                } else {
+                    QuickSettingsLayout(
+                        qsContainerViewModel = containerViewModel,
+                        contentViewModel = contentViewModel,
+                        toolbarViewModelFactory = contentViewModel.toolbarViewModelFactory,
+                        buildNumberViewModelFactory = contentViewModel.buildNumberViewModelFactory,
+                        isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
+                        volumeSliderViewModel = contentViewModel.volumeSliderViewModel,
+                        audioDetailsViewModelFactory = contentViewModel.audioDetailsViewModelFactory,
+                        modifier = Modifier.sysuiResTag("quick_settings_panel"),
+                    )
+                }
             }
         }
     }

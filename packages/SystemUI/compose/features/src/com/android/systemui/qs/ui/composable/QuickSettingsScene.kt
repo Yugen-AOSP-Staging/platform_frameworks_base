@@ -43,6 +43,7 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -90,6 +91,7 @@ import com.android.systemui.notifications.ui.composable.HeadsUpPlaceholder
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
+import com.android.systemui.qs.composefragment.LocalBlurEnabled
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.ui.compose.EditMode
@@ -123,6 +125,7 @@ constructor(
     private val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
     private val actionsViewModelFactory: QuickSettingsUserActionsViewModel.Factory,
     private val contentViewModelFactory: QuickSettingsSceneContentViewModel.Factory,
+    private val modularQsPanelFactory: ModularQsPanelFactory,
     private val jankMonitor: InteractionJankMonitor,
 ) : ExclusiveActivatable(), Scene {
     override val key = Scenes.QuickSettings
@@ -167,18 +170,21 @@ constructor(
 
         LaunchedEffectWithLifecycle(key1 = Unit) { viewModel.detectShadeModeChanges() }
 
-        QuickSettingsScene(
-            notificationStackScrollView = notificationStackScrollView.get(),
-            viewModel = viewModel,
-            headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
-            notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            modifier =
-                modifier
-                    .graphicsLayer { alpha = contentAlpha }
-                    .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
-            shadeSession = shadeSession,
-            jankMonitor = jankMonitor,
-        )
+        CompositionLocalProvider(LocalBlurEnabled provides viewModel.isTransparencyEnabled) {
+            QuickSettingsScene(
+                notificationStackScrollView = notificationStackScrollView.get(),
+                viewModel = viewModel,
+                headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
+                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                modularQsPanelFactory = modularQsPanelFactory,
+                modifier =
+                    modifier
+                        .graphicsLayer { alpha = contentAlpha }
+                        .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
+                shadeSession = shadeSession,
+                jankMonitor = jankMonitor,
+            )
+        }
     }
 
     companion object {
@@ -205,6 +211,7 @@ private fun ContentScope.QuickSettingsScene(
     viewModel: QuickSettingsSceneContentViewModel,
     headerViewModel: ShadeHeaderViewModel,
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
+    modularQsPanelFactory: ModularQsPanelFactory,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
@@ -278,6 +285,7 @@ private fun ContentScope.QuickSettingsScene(
                         headerViewModel,
                         this@QuickSettingsScene.verticalOverscrollEffect,
                         { isTransitioningFromQuickSettingsToShade },
+                        modularQsPanelFactory,
                     )
                 }
             }
@@ -395,6 +403,7 @@ private fun ContentScope.QuickSettingsContent(
     headerViewModel: ShadeHeaderViewModel,
     verticalOverscrollEffect: OverscrollEffect,
     isTransitioningFromQuickSettingsToShade: () -> Boolean,
+    modularQsPanelFactory: ModularQsPanelFactory,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
 
@@ -435,6 +444,8 @@ private fun ContentScope.QuickSettingsContent(
         // ############## SCROLLING ################
 
         val scrollState = rememberScrollState()
+        val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+        val useModularPanel = modularPanel.axQsViewModel.customStyle
         // When animating into the scene, we don't want it to be able to scroll, as it could mess
         // up with the expansion animation.
         val isScrollable by remember {
@@ -458,50 +469,74 @@ private fun ContentScope.QuickSettingsContent(
                     .padding(bottom = paddingBottomPx),
         ) {
             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
-                Column(
-                    modifier =
-                        Modifier.disableSwipesWhenScrolling()
-                            .verticalScroll(scrollState, enabled = isScrollable)
-                            .clipScrollableContainer(Orientation.Horizontal)
-                            .fillMaxWidth()
-                            .wrapContentHeight(unbounded = true)
-                            .align(Alignment.TopCenter)
-                            .sysuiResTag("expanded_qs_scroll_view")
-                ) {
-                    with(LocalWindowSizeClass.current) {
-                        when {
-                            isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) ->
-                                CollapsedShadeHeader(
-                                    viewModel = headerViewModel,
-                                    isSplitShade = false,
-                                )
-                            else ->
-                                ExpandedShadeHeader(
-                                    viewModel = headerViewModel,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                )
-                        }
+                if (useModularPanel) {
+                    Column(
+                        modifier =
+                            Modifier.disableSwipesWhenScrolling()
+                                .verticalScroll(scrollState, enabled = isScrollable)
+                                .clipScrollableContainer(Orientation.Horizontal)
+                                .fillMaxWidth()
+                                .wrapContentHeight(unbounded = true)
+                                .align(Alignment.TopCenter)
+                                .sysuiResTag("expanded_qs_scroll_view")
+                    ) {
+                        ModularQsGrid(
+                            panel = modularPanel,
+                            scrollState = scrollState,
+                            showHeader = true,
+                            modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                        )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    QuickSettingsContent(
-                        viewModel = viewModel.qsContainerViewModel,
-                        mediaInRow = viewModel.qsContainerViewModel.showMediaInRow,
-                        isTransitioningFromQuickSettingsToShade =
-                            isTransitioningFromQuickSettingsToShade,
-                        modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
-                    )
+                } else {
+                    Column(
+                        modifier =
+                            Modifier.disableSwipesWhenScrolling()
+                                .verticalScroll(scrollState, enabled = isScrollable)
+                                .clipScrollableContainer(Orientation.Horizontal)
+                                .fillMaxWidth()
+                                .wrapContentHeight(unbounded = true)
+                                .align(Alignment.TopCenter)
+                                .sysuiResTag("expanded_qs_scroll_view")
+                    ) {
+                        with(LocalWindowSizeClass.current) {
+                            when {
+                                isWidthAtLeastBreakpoint(
+                                    WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+                                ) ->
+                                    CollapsedShadeHeader(
+                                        viewModel = headerViewModel,
+                                        isSplitShade = false,
+                                    )
+                                else ->
+                                    ExpandedShadeHeader(
+                                        viewModel = headerViewModel,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        QuickSettingsContent(
+                            viewModel = viewModel.qsContainerViewModel,
+                            mediaInRow = viewModel.qsContainerViewModel.showMediaInRow,
+                            isTransitioningFromQuickSettingsToShade =
+                                isTransitioningFromQuickSettingsToShade,
+                            modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                        )
+                    }
                 }
             }
 
-            FooterActionsWithAnimatedVisibility(
-                viewModel = footerActionsViewModel,
-                isCustomizing = false,
-                customizingAnimationDuration = 0,
-                modifier =
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .sysuiResTag("qs_footer_actions")
-                        .padding(horizontal = shadeHorizontalPadding),
-            )
+            if (!useModularPanel) {
+                FooterActionsWithAnimatedVisibility(
+                    viewModel = footerActionsViewModel,
+                    isCustomizing = false,
+                    customizingAnimationDuration = 0,
+                    modifier =
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .sysuiResTag("qs_footer_actions")
+                            .padding(horizontal = shadeHorizontalPadding),
+                )
+            }
         }
     }
 }
