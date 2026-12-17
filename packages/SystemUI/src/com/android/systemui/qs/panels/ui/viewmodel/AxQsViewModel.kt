@@ -32,13 +32,13 @@ import com.android.systemui.qs.panels.shared.model.AxQsGridPosition
 import com.android.systemui.qs.panels.shared.model.AxQsGridSection
 import com.android.systemui.qs.panels.shared.model.AxQsLayout
 import com.android.systemui.qs.panels.shared.model.AxQsLayoutPadding
-import com.android.systemui.qs.panels.shared.model.AxQsPanelMode
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderKey
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderStyle
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.map
 
@@ -48,6 +48,7 @@ constructor(
     private val repository: AxQsSettingsRepository,
     configurationInteractor: ConfigurationInteractor,
     shadeInteractor: ShadeInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
     columnsRepository: QSColumnsRepository,
     @ShadeDisplayAware private val context: Context,
 ) : ExclusiveActivatable() {
@@ -192,13 +193,6 @@ constructor(
             initialValue = emptyMap(),
             source = repository.splitShadeSpans,
         )
-    val panelMode by
-        hydrator.hydratedStateOf(
-            traceName = "panelMode",
-            initialValue = repository.panelMode.value,
-            source = repository.panelMode,
-        )
-    val panelModeFlow = repository.panelMode
     val isQsBypassingShade by
         hydrator.hydratedStateOf(
             traceName = "isQsBypassingShade",
@@ -220,6 +214,11 @@ constructor(
             initialValue = repository.customStyle.value,
             source = repository.customStyle,
         )
+    val isDualShade: Boolean
+        get() = shadeModeInteractor.isDualShade
+
+    val useModularPanel: Boolean
+        get() = customStyle && isDualShade
 
     val headerTopMargin by
         hydrator.hydratedStateOf(
@@ -403,8 +402,6 @@ constructor(
             layout,
         )
     }
-
-    fun setPanelMode(mode: AxQsPanelMode) = repository.setPanelMode(mode)
 
     fun setForceQsEvent(forceQsEvent: Boolean) {
         holdQsSceneDuringCollapse = forceQsEvent

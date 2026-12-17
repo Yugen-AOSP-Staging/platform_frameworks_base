@@ -19,7 +19,6 @@ package com.android.systemui.shade
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
-import com.android.systemui.qs.panels.shared.model.AxQsPanelMode
 import com.android.systemui.shade.ShadeController
 import com.android.systemui.shade.domain.interactor.ShadeAnimationInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
@@ -44,12 +43,6 @@ constructor(
     private val notificationStackScrollLayoutController:
         Lazy<NotificationStackScrollLayoutController>,
 ) {
-    private val panelMode =
-        repository.panelMode.stateIn(
-            applicationScope,
-            SharingStarted.Eagerly,
-            AxQsPanelMode.TOGETHER,
-        )
     private val quickPanelOnLeft =
         repository.quickPanelOnLeft.stateIn(applicationScope, SharingStarted.Eagerly, false)
     private val customStyle =
@@ -72,12 +65,13 @@ constructor(
             .launchIn(applicationScope)
     }
 
-    /** Whether the Mistify custom QS style is selected. When false, stock Android QS is used. */
-    fun isCustomStyle(): Boolean = customStyle.value
+    /** Whether modular QS is active. Combined mode always uses stock Android QS. */
+    fun isCustomStyle(): Boolean =
+        customStyle.value && shadeModeInteractor.isDualShade
 
     fun isSeparateShade(): Boolean =
         customStyle.value &&
-             panelMode.value == AxQsPanelMode.SEPARATE &&
+             shadeModeInteractor.isDualShade &&
              !shadeModeInteractor.isSplitShade
 
     fun isSeparateQuickPanelGesture(x: Float, width: Float): Boolean {

@@ -55,7 +55,6 @@ import com.android.systemui.qs.panels.shared.model.AxQsGridPosition
 import com.android.systemui.qs.panels.shared.model.AxQsGridSection
 import com.android.systemui.qs.panels.shared.model.AxQsGridValue
 import com.android.systemui.qs.panels.shared.model.AxQsLayout
-import com.android.systemui.qs.panels.shared.model.AxQsPanelMode
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderStyle
 import com.android.systemui.qs.panels.ui.media.AxMediaPanel
@@ -202,7 +201,7 @@ internal fun ContentScope.AxQsMixedGrid(
             .coerceIn(0f, 1f)
     }
     val separateQqs =
-        qqs && !splitShade && axQsViewModel.panelMode == AxQsPanelMode.SEPARATE
+        qqs && !splitShade && axQsViewModel.isDualShade
     val qqsHideBypass = separateQqs && axQsViewModel.isQsBypassingShade
     val controlContent: @Composable (AxQsGridItem<AxQsGridValue>) -> Unit = { item ->
         when (val value = item.value) {

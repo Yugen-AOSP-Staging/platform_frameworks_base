@@ -324,7 +324,7 @@ private fun ContentScope.SingleShade(
             viewModel.qsContainerViewModelFactory.create(supportsBrightnessMirroring = true)
         }
     val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
-    val useModularPanel = modularPanel.axQsViewModel.customStyle
+    val useModularPanel = modularPanel.axQsViewModel.useModularPanel
 
     if (!TileRevealFlag.isEnabledInSingleShade) {
         val tileSquishiness by
@@ -875,7 +875,7 @@ private fun ContentScope.SplitShade(
             viewModel.qsContainerViewModelFactory.create(supportsBrightnessMirroring = true)
         }
     val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
-    val useModularPanel = modularPanel.axQsViewModel.customStyle
+    val useModularPanel = modularPanel.axQsViewModel.useModularPanel
 
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_split)
     val navBarBottomHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

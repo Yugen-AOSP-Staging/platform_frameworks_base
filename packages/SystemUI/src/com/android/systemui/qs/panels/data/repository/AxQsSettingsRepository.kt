@@ -25,7 +25,6 @@ import com.android.systemui.qs.panels.shared.model.AxQsGridLayout
 import com.android.systemui.qs.panels.shared.model.AxQsGridPosition
 import com.android.systemui.qs.panels.shared.model.AxQsGridSection
 import com.android.systemui.qs.panels.shared.model.AxQsLayout
-import com.android.systemui.qs.panels.shared.model.AxQsPanelMode
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderKey
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderStyle
@@ -88,12 +87,6 @@ constructor(
             .distinctUntilChanged()
             .stateIn(applicationScope, SharingStarted.Eagerly, true)
 
-    val panelMode: StateFlow<AxQsPanelMode> =
-        intSetting(PANEL_MODE, AxQsPanelMode.TOGETHER.settingValue)
-            .map(AxQsPanelMode::fromSetting)
-            .distinctUntilChanged()
-            .stateIn(applicationScope, SharingStarted.Eagerly, readPanelMode())
-
     val quickPanelOnLeft: StateFlow<Boolean> = boolSetting(QUICK_PANEL_ON_LEFT, false)
 
     val headerTopMargin: StateFlow<Int> =
@@ -131,10 +124,6 @@ constructor(
     fun setControlPositions(positions: Map<String, AxQsGridPosition>, layout: AxQsLayout) {
         val value = positions.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }
         putString(controlPositionsKey(layout), value)
-    }
-
-    fun setPanelMode(mode: AxQsPanelMode) {
-        putInt(PANEL_MODE, mode.settingValue)
     }
 
     fun setQuickPanelOnLeft(onLeft: Boolean) {
@@ -199,16 +188,6 @@ constructor(
                 secureSettings.getStringForUser(key, userId)
             }
         }
-    }
-
-    private fun readPanelMode(): AxQsPanelMode {
-        val value =
-            secureSettings.getIntForUser(
-                PANEL_MODE,
-                AxQsPanelMode.TOGETHER.settingValue,
-                userRepository.getSelectedUserInfo().id,
-            )
-        return AxQsPanelMode.fromSetting(value)
     }
 
     private fun orderSetting(key: String, default: String? = null): StateFlow<List<String>?> =
@@ -450,7 +429,6 @@ constructor(
         const val QS_STYLE = "ax_qs_style"
         const val QS_STYLE_STOCK = 0
         const val QS_STYLE_CUSTOM = 1
-        const val PANEL_MODE = "ax_qs_panel_mode"
         const val QUICK_PANEL_ON_LEFT = "ax_qs_quick_panel_on_left"
         const val PORTRAIT_QQS_CONTROL_COLUMNS = "ax_qqs_control_columns"
         const val PORTRAIT_QQS_TILE_COLUMNS = "ax_qqs_tile_columns"

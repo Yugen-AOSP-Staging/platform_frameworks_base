@@ -307,7 +307,7 @@ private fun ContentScope.QuickSettingsContainer(
 ) {
     val isEditing = containerViewModel.editModeViewModel.isEditing
     val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
-    val useModularPanel = modularPanel.axQsViewModel.customStyle
+    val useModularPanel = modularPanel.axQsViewModel.useModularPanel
     val tileDetails =
         if (QsDetailedView.isEnabled) {
             containerViewModel.detailsViewModel.activeTileDetails

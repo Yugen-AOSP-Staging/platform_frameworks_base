@@ -241,7 +241,7 @@ private fun ContentScope.QuickSettingsScene(
         ShadePanelScrim(viewModel.isTransparencyEnabled)
 
         val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
-        val useModularPanel = modularPanel.axQsViewModel.customStyle
+        val useModularPanel = modularPanel.axQsViewModel.useModularPanel
         val sceneState =
             rememberMutableSceneTransitionLayoutState(
                 initialScene =
@@ -461,7 +461,7 @@ private fun ContentScope.QuickSettingsContent(
         // ############## SCROLLING ################
 
         val scrollState = rememberScrollState()
-        val useModularPanel = modularPanel.axQsViewModel.customStyle
+        val useModularPanel = modularPanel.axQsViewModel.useModularPanel
         // When animating into the scene, we don't want it to be able to scroll, as it could mess
         // up with the expansion animation.
         val isScrollable by remember {

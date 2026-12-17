@@ -370,7 +370,7 @@ constructor(
                     ) {
                         WithStatusIconContext(tintedIconManagerFactory) {
                             // Rebuild the scene layout when the QS style changes.
-                            key(axQsViewModel.customStyle) { CollapsableQuickSettingsSTL() }
+                            key(axQsViewModel.useModularPanel) { CollapsableQuickSettingsSTL() }
                         }
                     }
                 }
@@ -397,7 +397,7 @@ constructor(
                 transitions =
                     transitions {
                         from(QuickQuickSettings, QuickSettings) {
-                            if (axQsViewModel.customStyle) {
+                            if (axQsViewModel.useModularPanel) {
                                 axFromQuickQuickSettingsToQuickSettings()
                             } else {
                                 quickQuickSettingsToQuickSettings(
@@ -407,7 +407,7 @@ constructor(
                         }
                         to(SceneKeys.EditMode) {
                             spec = tween(durationMillis = EDIT_MODE_TIME_MILLIS)
-                            if (axQsViewModel.customStyle) {
+                            if (axQsViewModel.useModularPanel) {
                                 toAxEditMode()
                             } else {
                                 toEditMode()
@@ -428,7 +428,7 @@ constructor(
                         transitionToCookie.remove(transition) ?: -1,
                     )
                 },
-                deferTransitionProgress = axQsViewModel.customStyle,
+                deferTransitionProgress = axQsViewModel.useModularPanel,
             )
 
         val showQuickSettings = viewModel.isQsVisibleAndAnyShadeExpanded
@@ -478,7 +478,7 @@ constructor(
 
         Box(
             Modifier.fillMaxSize().thenIf(
-                axQsViewModel.customStyle && sceneState.shouldComposeLiveAxQs()
+                axQsViewModel.useModularPanel && sceneState.shouldComposeLiveAxQs()
             ) {
                 Modifier.axQsEntrance { qqsSquishiness }
             }
@@ -491,7 +491,7 @@ constructor(
                 scene(QuickSettings, alwaysCompose = true) {
                     // The stock style always composes its scenes; the Ax style only composes
                     // them while they are (or are becoming) visible.
-                    if (!axQsViewModel.customStyle || sceneState.shouldComposeLiveAxQs()) {
+                    if (!axQsViewModel.useModularPanel || sceneState.shouldComposeLiveAxQs()) {
                         LaunchedEffect(Unit) { viewModel.onQSOpen() }
                         Element(
                             QuickSettings.rootElementKey,
@@ -499,7 +499,7 @@ constructor(
                                 viewModel.expansionState.progress
                             },
                         ) {
-                            if (axQsViewModel.customStyle) {
+                            if (axQsViewModel.useModularPanel) {
                                 CompositionLocalProvider(
                                     LocalAxQsExpansionProgress provides {
                                         viewModel.expansionState.progress
@@ -515,7 +515,7 @@ constructor(
                 }
 
                 scene(QuickQuickSettings, alwaysCompose = true) {
-                    if (!axQsViewModel.customStyle || sceneState.shouldComposeLiveAxQs()) {
+                    if (!axQsViewModel.useModularPanel || sceneState.shouldComposeLiveAxQs()) {
                         LaunchedEffect(Unit) { viewModel.onQQSOpen() }
                         // Cannot pass the element modifier in because the top element has a `testTag`
                         // and this would overwrite it.
@@ -528,7 +528,7 @@ constructor(
                 scene(SceneKeys.EditMode) {
                     Box(Modifier.fillMaxSize()) {
                         Element(SceneKeys.EditMode.rootElementKey, Modifier) {
-                            if (axQsViewModel.customStyle) EditModeElement() else StockEditModeElement()
+                            if (axQsViewModel.useModularPanel) EditModeElement() else StockEditModeElement()
                         }
                         /*
                          * This provides the position of the bottom nav bar wrt to the root. As it's
@@ -637,7 +637,7 @@ constructor(
     override fun setPanelExpanded(panelExpanded: Boolean) {
         viewModel.isPanelExpanded = panelExpanded
         // The collapse handling below belongs to the Mistify custom style only.
-        if (!axQsViewModel.customStyle) return
+        if (!axQsViewModel.useModularPanel) return
         if (!panelExpanded) {
             axQsViewModel.clearCollapseGuard()
         }
@@ -648,7 +648,7 @@ constructor(
 
     override fun setExpanded(qsExpanded: Boolean) {
         viewModel.isQsExpanded = qsExpanded
-        if (!axQsViewModel.customStyle) return
+        if (!axQsViewModel.useModularPanel) return
         if (!qsExpanded) {
             axQsViewModel.clearCollapseGuard()
             if (!viewModel.isInSplitShade && !viewModel.isPanelExpanded) {
@@ -658,7 +658,7 @@ constructor(
     }
 
     override fun setForceQsEvent(forceQsEvent: Boolean) {
-        if (!axQsViewModel.customStyle) return
+        if (!axQsViewModel.useModularPanel) return
         axQsViewModel.setForceQsEvent(forceQsEvent)
     }
 
@@ -903,7 +903,7 @@ constructor(
                         }
                         .let { state -> { state.value } }
 
-                if (axQsViewModel.customStyle) {
+                if (axQsViewModel.useModularPanel) {
                     Column {
                         if (useOverlayShadeHeader()) {
                             Spacer(
@@ -965,7 +965,7 @@ constructor(
                     stringResource(id = R.string.accessibility_quick_settings_collapse)
                 )
         ) {
-            if (viewModel.isQsEnabled && !axQsViewModel.customStyle) {
+            if (viewModel.isQsEnabled && !axQsViewModel.useModularPanel) {
                 StockQuickSettingsContent(
                     layoutState = layoutState,
                     contentModifier = Modifier.weight(1f),
@@ -1378,7 +1378,7 @@ constructor(
     }
 
     /** The overlay header replaces the stock shade header only in the Mistify custom style. */
-    private fun useOverlayShadeHeader() = axQsViewModel.customStyle
+    private fun useOverlayShadeHeader() = axQsViewModel.useModularPanel
 
     private fun registerDumpable() {
         val instanceId = instanceProvider.getNextId()

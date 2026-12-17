@@ -280,16 +280,6 @@ enum class AxQsLayout {
     SPLIT_SHADE,
 }
 
-enum class AxQsPanelMode(val settingValue: Int) {
-    TOGETHER(0),
-    SEPARATE(1);
-
-    companion object {
-        fun fromSetting(value: Int): AxQsPanelMode =
-            entries.firstOrNull { it.settingValue == value } ?: TOGETHER
-    }
-}
-
 enum class AxQsVerticalSliderStyle(val settingValue: Int) {
     M3_EXPRESSIVE(0),
     PLATFORM(1);

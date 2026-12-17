@@ -23,7 +23,6 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,7 +33,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -46,18 +44,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -66,8 +59,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -116,7 +107,6 @@ import com.android.systemui.qs.panels.shared.model.AxQsGridLayout
 import com.android.systemui.qs.panels.shared.model.AxQsGridPosition
 import com.android.systemui.qs.panels.shared.model.AxQsGridSection
 import com.android.systemui.qs.panels.shared.model.AxQsLayout
-import com.android.systemui.qs.panels.shared.model.AxQsPanelMode
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderStyle
 import com.android.systemui.qs.panels.ui.compose.AX_QS_CONTROL_MAX_ROWS
@@ -179,17 +169,13 @@ fun AxQsEditUi(
     modifier: Modifier = Modifier,
 ) {
     val allTiles by editModeViewModel.tiles.collectAsStateWithLifecycle(initialValue = null)
-    var editQqs by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     var viewportBounds by remember { mutableStateOf(Rect.Zero) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val panelMode by axQsViewModel.panelModeFlow.collectAsStateWithLifecycle()
-    val showQqsEditor = !landscape && !splitShade && panelMode == AxQsPanelMode.TOGETHER
     var resetEpoch by remember { mutableStateOf(0) }
     var showResetDialog by remember { mutableStateOf(false) }
 
     BackHandler { editModeViewModel.stopEditing() }
-    LaunchedEffect(showQqsEditor) { if (!showQqsEditor) editQqs = false }
 
     if (showResetDialog) {
         AlertDialog(
@@ -213,7 +199,6 @@ fun AxQsEditUi(
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -263,12 +248,7 @@ fun AxQsEditUi(
                 )
             }
 
-            val layout =
-                when {
-                    splitShade -> AxQsLayout.SPLIT_SHADE
-                    showQqsEditor && editQqs -> AxQsLayout.QQS
-                    else -> AxQsLayout.QS
-                }
+            val layout = if (splitShade) AxQsLayout.SPLIT_SHADE else AxQsLayout.QS
             var renderedLayout by remember { mutableStateOf(layout) }
             var isSwitchingLayout by remember { mutableStateOf(false) }
 
@@ -287,7 +267,7 @@ fun AxQsEditUi(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 AnimatedContent(
-                    targetState = if (showQqsEditor) renderedLayout else layout,
+                    targetState = renderedLayout,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) +
                             scaleIn(
@@ -338,91 +318,8 @@ fun AxQsEditUi(
                     }
                 }
             }
-            val bottomSpacing = if (showQqsEditor) 100.dp + navBarBottom else 32.dp
-            Spacer(Modifier.height(bottomSpacing))
+            Spacer(Modifier.height(32.dp))
         }
-
-        if (showQqsEditor) {
-            AxQsEditFloatingBottomBar(
-                editQqs = editQqs,
-                onSelectQqs = { editQqs = true },
-                onSelectQs = { editQqs = false },
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .zIndex(100f)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(bottom = 16.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun AxQsEditFloatingBottomBar(
-    editQqs: Boolean,
-    onSelectQqs: () -> Unit,
-    onSelectQs: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
-        content = {
-            AxQsEditFloatingTab(
-                title = axString("ax_qs_top_quick_settings", "Top Quick Settings"),
-                selected = editQqs,
-                onClick = onSelectQqs,
-            )
-            AxQsEditFloatingTab(
-                title = axString("ax_qs_full_quick_settings", "Full Quick Settings"),
-                selected = !editQqs,
-                onClick = onSelectQs,
-            )
-        },
-    )
-}
-
-@Composable
-private fun AxQsEditFloatingTab(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val containerColor by
-        animateColorAsState(
-            targetValue =
-                if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    Color.Transparent
-                },
-            label = "AxQsEditFloatingTabBg",
-        )
-    val contentColor by
-        animateColorAsState(
-            targetValue =
-                if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            label = "AxQsEditFloatingTabFg",
-        )
-    Box(
-        modifier =
-            Modifier.clip(CircleShape)
-                .background(containerColor)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-            maxLines = 1,
-        )
     }
 }
 
