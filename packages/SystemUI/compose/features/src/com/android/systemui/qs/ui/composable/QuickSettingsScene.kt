@@ -489,8 +489,6 @@ private fun ContentScope.QuickSettingsContent(
                     Column(
                         modifier =
                             Modifier.disableSwipesWhenScrolling()
-                                .verticalScroll(scrollState, enabled = isScrollable)
-                                .clipScrollableContainer(Orientation.Horizontal)
                                 .fillMaxSize()
                                 .align(Alignment.TopCenter)
                                 .sysuiResTag("expanded_qs_scroll_view")
@@ -500,7 +498,9 @@ private fun ContentScope.QuickSettingsContent(
                             scrollState = scrollState,
                             showHeader = true,
                             containerViewModel = viewModel.qsContainerViewModel,
-                            modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .padding(horizontal = shadeHorizontalPadding),
                         )
                     }
                 } else {

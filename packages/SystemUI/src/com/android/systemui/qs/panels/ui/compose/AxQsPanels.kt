@@ -117,6 +117,7 @@ internal fun <T> ContentScope.AxQQS(
             toolbarViewModel = toolbarViewModel,
             shadeHeaderViewModel = shadeHeaderViewModel,
             showEdit = false,
+            showSettings = !separateMode,
             isFullyVisible = isFullyVisible,
             editButtonProgress = editButtonProgress,
         )
@@ -182,6 +183,7 @@ internal fun <T> ContentScope.AxQS(
     scrollState: ScrollState,
     circleCells: Boolean,
     showDate: Boolean = false,
+    showSettings: Boolean = true,
     modifier: Modifier = Modifier,
     controlContent: @Composable (AxQsGridItem<T>) -> Unit,
     tileContent: @Composable (AxQsGridItem<T>) -> Unit,
@@ -197,6 +199,7 @@ internal fun <T> ContentScope.AxQS(
             shadeHeaderViewModel = shadeHeaderViewModel,
             showEdit = true,
             showDate = showDate,
+            showSettings = showSettings,
             isFullyVisible = isFullyVisible,
             editButtonProgress = editButtonProgress,
         )
@@ -258,6 +261,7 @@ internal fun AxQsDateHeader(
     shadeHeaderViewModel: ShadeHeaderViewModel,
     showEdit: Boolean,
     showDate: Boolean = false,
+    showSettings: Boolean = true,
     isFullyVisible: () -> Boolean,
     editButtonProgress: () -> Float,
     modifier: Modifier = Modifier,
@@ -273,6 +277,7 @@ internal fun AxQsDateHeader(
             isFullyVisible = isFullyVisible,
             editButtonProgress = editButtonProgress,
             showEdit = showEdit,
+            showSettings = showSettings,
             modifier = Modifier.offset(x = 6.dp),
         )
     }
@@ -284,18 +289,22 @@ internal fun AxQsHeaderActions(
     isFullyVisible: () -> Boolean,
     editButtonProgress: () -> Float,
     showEdit: Boolean,
+    showSettings: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (showEdit) {
             AxEditButton(viewModel, isFullyVisible, editButtonProgress)
         }
-        FooterIconButton(
-            model = viewModel.settingsButtonViewModel,
-            containerColor = AxTileDefaults.backgroundColor(),
-            modifier =
-                Modifier.sysuiResTag("settings_button_container").minimumInteractiveComponentSize(),
-        )
+        if (showSettings) {
+            FooterIconButton(
+                model = viewModel.settingsButtonViewModel,
+                containerColor = AxTileDefaults.backgroundColor(),
+                modifier =
+                    Modifier.sysuiResTag("settings_button_container")
+                        .minimumInteractiveComponentSize(),
+            )
+        }
         AxFooterOverflowMenu(viewModel)
     }
 }
