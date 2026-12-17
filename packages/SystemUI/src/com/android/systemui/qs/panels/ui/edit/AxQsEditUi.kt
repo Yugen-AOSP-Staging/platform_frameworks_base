@@ -183,8 +183,8 @@ fun AxQsEditUi(
     val scrollState = rememberScrollState()
     var viewportBounds by remember { mutableStateOf(Rect.Zero) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val showQqsEditor =
-        !landscape && !splitShade && axQsViewModel.panelMode == AxQsPanelMode.TOGETHER
+    val panelMode by axQsViewModel.panelModeFlow.collectAsStateWithLifecycle()
+    val showQqsEditor = !landscape && !splitShade && panelMode == AxQsPanelMode.TOGETHER
     var resetEpoch by remember { mutableStateOf(0) }
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -287,7 +287,7 @@ fun AxQsEditUi(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 AnimatedContent(
-                    targetState = renderedLayout,
+                    targetState = if (showQqsEditor) renderedLayout else layout,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) +
                             scaleIn(

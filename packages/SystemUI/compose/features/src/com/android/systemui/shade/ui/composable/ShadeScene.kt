@@ -532,6 +532,25 @@ private fun ContentScope.SingleShade(
                                         }
 
                                     if (useModularPanel) {
+                                        val qqsAlpha = {
+                                            val transitionState = layoutState.transitionState
+                                            val transitionProgress =
+                                                (transitionState as? TransitionState.Transition)
+                                                    ?.progress ?: 0f
+                                            when {
+                                                transitionState.isTransitioning(
+                                                    from = Scenes.Shade,
+                                                    to = Scenes.QuickSettings,
+                                                ) ->
+                                                    (1f - transitionProgress).coerceIn(0f, 1f)
+                                                transitionState.isTransitioning(
+                                                    from = Scenes.QuickSettings,
+                                                    to = Scenes.Shade,
+                                                ) -> transitionProgress.coerceIn(0f, 1f)
+                                                !isAlwaysComposedContentVisible() -> 0f
+                                                else -> 1f
+                                            }
+                                        }
                                         ModularQsGrid(
                                             panel = modularPanel,
                                             scrollState = rememberScrollState(),
@@ -541,7 +560,8 @@ private fun ContentScope.SingleShade(
                                             fullyExpanded = false,
                                             modifier =
                                                 Modifier.sysuiResTag("quick_qs_panel")
-                                                    .then(revealModifier),
+                                                    .then(revealModifier)
+                                                    .graphicsLayer { alpha = qqsAlpha() },
                                         )
                                     } else {
                                         QuickQuickSettings(
