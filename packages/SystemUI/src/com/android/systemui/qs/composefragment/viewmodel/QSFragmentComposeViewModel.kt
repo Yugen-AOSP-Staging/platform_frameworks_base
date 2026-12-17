@@ -69,7 +69,9 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.LargeScreenHeaderHelper
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.SysuiStatusBarStateController
@@ -118,6 +120,7 @@ constructor(
     @Assisted private val sysuiLifecycleScope: CoroutineScope,
     private val mediaCarouselInteractor: MediaCarouselInteractor,
     val mediaViewModelFactory: MediaViewModel.Factory,
+    private val shadeModeInteractor: ShadeModeInteractor,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
 ) : Dumpable, ExclusiveActivatable() {
 
@@ -230,7 +233,7 @@ constructor(
                 shadeStatusBarComponentsInteractor.disableFlags.map { it.isQuickSettingsEnabled() },
         )
 
-    var isInSplitShade by mutableStateOf(false)
+    var isInSplitShade by mutableStateOf(shadeModeInteractor.isSplitShade)
 
     var isTransitioningToFullShade by mutableStateOf(false)
 
@@ -511,6 +514,11 @@ constructor(
     override suspend fun onActivated() {
         initMediaHosts() // init regardless of using media (same as current QS).
         coroutineScope {
+            launch {
+                shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
+                    isInSplitShade = shadeMode is ShadeMode.Split
+                }
+            }
             launch { hydrateSquishinessInteractor() }
             if (usingMedia && !MediaControlsInComposeFlag.isEnabled) {
                 launch { hydrateQqsMediaExpansion() }
