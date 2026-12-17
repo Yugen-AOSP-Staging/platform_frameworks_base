@@ -92,7 +92,7 @@ constructor(
         intSetting(PANEL_MODE, AxQsPanelMode.TOGETHER.settingValue)
             .map(AxQsPanelMode::fromSetting)
             .distinctUntilChanged()
-            .stateIn(applicationScope, SharingStarted.Eagerly, AxQsPanelMode.TOGETHER)
+            .stateIn(applicationScope, SharingStarted.Eagerly, readPanelMode())
 
     val quickPanelOnLeft: StateFlow<Boolean> = boolSetting(QUICK_PANEL_ON_LEFT, false)
 
@@ -199,6 +199,16 @@ constructor(
                 secureSettings.getStringForUser(key, userId)
             }
         }
+    }
+
+    private fun readPanelMode(): AxQsPanelMode {
+        val value =
+            secureSettings.getIntForUser(
+                PANEL_MODE,
+                AxQsPanelMode.TOGETHER.settingValue,
+                userRepository.getSelectedUserInfo().id,
+            )
+        return AxQsPanelMode.fromSetting(value)
     }
 
     private fun orderSetting(key: String, default: String? = null): StateFlow<List<String>?> =
