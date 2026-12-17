@@ -266,7 +266,7 @@ fun AxQsEditUi(
             val layout =
                 when {
                     splitShade -> AxQsLayout.SPLIT_SHADE
-                    editQqs -> AxQsLayout.QQS
+                    showQqsEditor && editQqs -> AxQsLayout.QQS
                     else -> AxQsLayout.QS
                 }
             var renderedLayout by remember { mutableStateOf(layout) }

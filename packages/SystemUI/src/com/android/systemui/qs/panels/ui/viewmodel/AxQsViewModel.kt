@@ -195,7 +195,7 @@ constructor(
     val panelMode by
         hydrator.hydratedStateOf(
             traceName = "panelMode",
-            initialValue = AxQsPanelMode.TOGETHER,
+            initialValue = repository.panelMode.value,
             source = repository.panelMode,
         )
     val isQsBypassingShade by

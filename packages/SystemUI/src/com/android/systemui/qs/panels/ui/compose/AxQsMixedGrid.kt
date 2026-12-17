@@ -201,8 +201,8 @@ internal fun ContentScope.AxQsMixedGrid(
         ((viewModel.expansionState.progress - QS_ENTRANCE_START) / (1f - QS_ENTRANCE_START))
             .coerceIn(0f, 1f)
     }
-    val separatePanel = !splitShade && axQsViewModel.panelMode == AxQsPanelMode.SEPARATE
-    val separateQqs = qqs && separatePanel
+    val separateQqs =
+        qqs && !splitShade && axQsViewModel.panelMode == AxQsPanelMode.SEPARATE
     val qqsHideBypass = separateQqs && axQsViewModel.isQsBypassingShade
     val controlContent: @Composable (AxQsGridItem<AxQsGridValue>) -> Unit = { item ->
         when (val value = item.value) {
@@ -372,7 +372,6 @@ internal fun ContentScope.AxQsMixedGrid(
                         editButtonProgress = qsEntranceProgress,
                         scrollState = scrollState,
                         circleCells = circleCells,
-                        showSettings = !separatePanel,
                         modifier =
                             Modifier.fillMaxSize()
                                 .padding(top = contentTopPadding)
@@ -398,7 +397,6 @@ internal fun ContentScope.AxQsMixedGrid(
                         editButtonProgress = qsEntranceProgress,
                         scrollState = scrollState,
                         circleCells = circleCells,
-                        showSettings = !separatePanel,
                         modifier = Modifier.fillMaxSize().padding(horizontal = contentPadding),
                         controlContent = controlContent,
                         tileContent = tileContent,
