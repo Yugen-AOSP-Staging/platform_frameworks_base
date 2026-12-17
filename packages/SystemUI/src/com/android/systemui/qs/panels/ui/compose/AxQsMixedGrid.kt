@@ -87,7 +87,10 @@ internal fun ContentScope.AxQsMixedGrid(
     modifier: Modifier = Modifier,
 ) {
     val activeContainerViewModel = containerViewModel ?: viewModel.containerViewModel
-    val tiles = activeContainerViewModel.tileGridViewModel.tileViewModels
+    val tiles =
+        activeContainerViewModel.tileGridViewModel.tileViewModels.ifEmpty {
+            viewModel.containerViewModel.tileGridViewModel.tileViewModels
+        }
     val values = LinkedHashMap<String, AxQsGridValue>()
     tiles.forEach { tile -> values[tile.spec.spec] = AxQsGridValue.Tile(tile) }
     AxQsControl.entries.forEach { control -> values[control.id] = AxQsGridValue.Control(control) }

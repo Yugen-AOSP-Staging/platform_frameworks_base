@@ -984,14 +984,16 @@ private fun ContentScope.SplitShade(
                                                 )
                                         ) {
                                             if (useModularPanel) {
-                                                ModularQsGrid(
-                                                    panel = modularPanel,
-                                                    scrollState = rememberScrollState(),
-                                                    showHeader = false,
-                                                    containerViewModel = qsContainerViewModel,
-                                                    qqs = false,
-                                                    fullyExpanded = true,
-                                                )
+                                                Box(Modifier.fillMaxSize()) {
+                                                    ModularQsGrid(
+                                                        panel = modularPanel,
+                                                        scrollState = rememberScrollState(),
+                                                        showHeader = false,
+                                                        containerViewModel = qsContainerViewModel,
+                                                        qqs = false,
+                                                        fullyExpanded = true,
+                                                    )
+                                                }
                                             } else {
                                                 QuickSettingsContent(
                                                     qsContainerViewModel,

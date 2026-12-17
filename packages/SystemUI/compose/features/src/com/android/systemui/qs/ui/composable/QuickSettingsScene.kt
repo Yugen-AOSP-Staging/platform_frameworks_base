@@ -491,8 +491,7 @@ private fun ContentScope.QuickSettingsContent(
                             Modifier.disableSwipesWhenScrolling()
                                 .verticalScroll(scrollState, enabled = isScrollable)
                                 .clipScrollableContainer(Orientation.Horizontal)
-                                .fillMaxWidth()
-                                .wrapContentHeight(unbounded = true)
+                                .fillMaxSize()
                                 .align(Alignment.TopCenter)
                                 .sysuiResTag("expanded_qs_scroll_view")
                     ) {
