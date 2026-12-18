@@ -32,8 +32,10 @@ import android.animation.ValueAnimator;
 import android.annotation.IntDef;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.database.ContentObserver;
 import android.graphics.Color;
 import android.os.Handler;
+import android.provider.Settings;
 import android.util.Log;
 import android.util.MathUtils;
 import android.util.Pair;
@@ -244,6 +246,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
     private final DockManager mDockManager;
     private final KeyguardVisibilityCallback mKeyguardVisibilityCallback;
     private final Handler mHandler;
+    private final ContentObserver mQsPureBlackObserver;
     private final ScreenOffAnimationController mScreenOffAnimationController;
     private final KeyguardUnlockAnimationController mKeyguardUnlockAnimationController;
     private final StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
@@ -409,6 +412,20 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
             Lazy<WindowRootViewBlurInteractor> windowRootViewBlurInteractor) {
         SceneContainerFlag.assertInLegacyMode();
         mContext = context;
+        mQsPureBlackObserver =
+                new ContentObserver(handler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        if (mViewsAttached) {
+                            onThemeChanged();
+                        }
+                    }
+                };
+        mContext.getContentResolver()
+                .registerContentObserver(
+                        Settings.Secure.getUriFor(Settings.Secure.AX_QS_PURE_BLACK),
+                        false,
+                        mQsPureBlackObserver);
         mScrimStateListener = lightBarController::setScrimState;
         mLargeScreenShadeInterpolator = largeScreenShadeInterpolator;
         mBlurConfig = blurConfig;

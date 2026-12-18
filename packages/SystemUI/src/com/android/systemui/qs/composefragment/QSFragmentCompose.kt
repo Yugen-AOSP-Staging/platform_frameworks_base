@@ -364,13 +364,15 @@ constructor(
                             // by the composables.
                             .thenIf(viewModel.showingMirror) { Modifier.gesturesDisabled() }
                 ) {
-                    CompositionLocalProvider(
-                        LocalBlurEnabled provides blurEnabled,
-                        LocalRingerSliderViewModel provides ringerSliderViewModel,
-                    ) {
-                        WithStatusIconContext(tintedIconManagerFactory) {
-                            // Rebuild the scene layout when the QS style changes.
-                            key(axQsViewModel.useModularPanel) { CollapsableQuickSettingsSTL() }
+                    ProvideQsPureBlackMode {
+                        CompositionLocalProvider(
+                            LocalBlurEnabled provides blurEnabled,
+                            LocalRingerSliderViewModel provides ringerSliderViewModel,
+                        ) {
+                            WithStatusIconContext(tintedIconManagerFactory) {
+                                // Rebuild the scene layout when the QS style changes.
+                                key(axQsViewModel.useModularPanel) { CollapsableQuickSettingsSTL() }
+                            }
                         }
                     }
                 }

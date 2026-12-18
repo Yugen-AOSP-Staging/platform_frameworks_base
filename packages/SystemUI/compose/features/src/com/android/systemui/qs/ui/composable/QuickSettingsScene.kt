@@ -92,6 +92,7 @@ import com.android.systemui.notifications.ui.composable.ScrollingNotificationPan
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.LocalBlurEnabled
+import com.android.systemui.qs.composefragment.ProvideQsPureBlackMode
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.ui.compose.EditMode
@@ -170,20 +171,22 @@ constructor(
 
         LaunchedEffectWithLifecycle(key1 = Unit) { viewModel.detectShadeModeChanges() }
 
-        CompositionLocalProvider(LocalBlurEnabled provides viewModel.isTransparencyEnabled) {
-            QuickSettingsScene(
-                notificationStackScrollView = notificationStackScrollView.get(),
-                viewModel = viewModel,
-                headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
-                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-                modularQsPanelFactory = modularQsPanelFactory,
-                modifier =
-                    modifier
-                        .graphicsLayer { alpha = contentAlpha }
-                        .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
-                shadeSession = shadeSession,
-                jankMonitor = jankMonitor,
-            )
+        ProvideQsPureBlackMode {
+            CompositionLocalProvider(LocalBlurEnabled provides viewModel.isTransparencyEnabled) {
+                QuickSettingsScene(
+                    notificationStackScrollView = notificationStackScrollView.get(),
+                    viewModel = viewModel,
+                    headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
+                    notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                    modularQsPanelFactory = modularQsPanelFactory,
+                    modifier =
+                        modifier
+                            .graphicsLayer { alpha = contentAlpha }
+                            .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
+                    shadeSession = shadeSession,
+                    jankMonitor = jankMonitor,
+                )
+            }
         }
     }
 

@@ -136,6 +136,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.composefragment.LocalBlurEnabled
+import com.android.systemui.qs.composefragment.ProvideQsPureBlackMode
 import com.android.systemui.qs.ui.composable.ModularQsEdit
 import com.android.systemui.qs.ui.composable.ModularQsGrid
 import com.android.systemui.qs.ui.composable.ModularQsPanelFactory
@@ -228,18 +229,20 @@ constructor(
             }
         val animatedBlurRadiusPxState: Float by
             animateFloatAsState(targetValue = targetBlur, label = "Shade-blurRadius")
-        CompositionLocalProvider(LocalBlurEnabled provides viewModel.isTransparencyEnabled) {
-            ShadeScene(
-                notificationStackScrollView.get(),
-                viewModel = viewModel,
-                headerViewModel = headerViewModel,
-                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-                notificationRulesParentViewModel = notificationRulesParentViewModel,
-                modularQsPanelFactory = modularQsPanelFactory,
-                jankMonitor = jankMonitor,
-                modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
-                shadeSession = shadeSession,
-            )
+        ProvideQsPureBlackMode {
+            CompositionLocalProvider(LocalBlurEnabled provides viewModel.isTransparencyEnabled) {
+                ShadeScene(
+                    notificationStackScrollView.get(),
+                    viewModel = viewModel,
+                    headerViewModel = headerViewModel,
+                    notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                    notificationRulesParentViewModel = notificationRulesParentViewModel,
+                    modularQsPanelFactory = modularQsPanelFactory,
+                    jankMonitor = jankMonitor,
+                    modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
+                    shadeSession = shadeSession,
+                )
+            }
         }
     }
 

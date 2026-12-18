@@ -13764,6 +13764,13 @@ public final class Settings {
         public static final String BERRY_BLACK_THEME = "berry_black_theme";
 
         /**
+         * Whether Quick Settings and the notification shade use a pure black background when
+         * Quick Settings blur is disabled.
+         */
+        @Hide
+        public static final String AX_QS_PURE_BLACK = "ax_qs_pure_black";
+
+        /**
          * Network traffic indicator mode
          * 0 = Don't show network traffic indicator
          * 1 = Display up-stream traffic only

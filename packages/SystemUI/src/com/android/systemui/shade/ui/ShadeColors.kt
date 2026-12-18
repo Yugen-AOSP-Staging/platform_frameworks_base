@@ -17,11 +17,36 @@
 package com.android.systemui.shade.ui
 
 import android.content.Context
+import android.provider.Settings
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
 import com.android.systemui.res.R
 
 object ShadeColors {
+    private const val PURE_BLACK = 0xFF000000.toInt()
+    private const val PURE_BLACK_DEFAULT = 1
+
+    /** Whether the user enabled the pure black Quick Settings/shade background. */
+    @JvmStatic
+    fun isPureBlackEnabled(context: Context): Boolean =
+        Settings.Secure.getInt(
+            context.contentResolver,
+            Settings.Secure.AX_QS_PURE_BLACK,
+            PURE_BLACK_DEFAULT,
+        ) != 0
+
+    private fun isQsBlurEnabled(context: Context): Boolean =
+        Settings.System.getInt(
+            context.contentResolver,
+            Settings.System.QS_BLUR_ENABLED,
+            1,
+        ) != 0
+
+    /** Whether pure black mode is active: enabled and Quick Settings blur is disabled. */
+    @JvmStatic
+    fun isPureBlackModeEnabled(context: Context): Boolean =
+        isPureBlackEnabled(context) && !isQsBlurEnabled(context)
+
     /**
      * Calculate notification shade panel color.
      *
@@ -32,6 +57,19 @@ object ShadeColors {
      */
     @JvmStatic
     fun shadePanel(context: Context, blurSupported: Boolean, withScrim: Boolean): Int {
+        return shadePanel(context, blurSupported, withScrim, isPureBlackEnabled(context))
+    }
+
+    @JvmStatic
+    fun shadePanel(
+        context: Context,
+        blurSupported: Boolean,
+        withScrim: Boolean,
+        pureBlackEnabled: Boolean,
+    ): Int {
+        if (!blurSupported && pureBlackEnabled && !isQsBlurEnabled(context)) {
+            return PURE_BLACK
+        }
         return if (blurSupported) {
             if (withScrim) {
                 ColorUtils.compositeColors(
@@ -48,6 +86,9 @@ object ShadeColors {
 
     @JvmStatic
     fun notificationScrim(context: Context, blurSupported: Boolean): Int {
+        if (!blurSupported && isPureBlackEnabled(context) && !isQsBlurEnabled(context)) {
+            return PURE_BLACK
+        }
         return if (blurSupported) {
             notificationScrimStandard(context)
         } else {

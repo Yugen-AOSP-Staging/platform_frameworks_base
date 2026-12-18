@@ -107,6 +107,7 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpPlaceholder
 import com.android.systemui.qs.composefragment.LocalBlurEnabled
+import com.android.systemui.qs.composefragment.ProvideQsPureBlackMode
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
@@ -224,59 +225,61 @@ constructor(
         val shadeDimensions =
             if (Flags.unifiedShadeDimensions()) ShadeDimens.QuickSettings else null
 
-        Box(
-            modifier =
-                modifier
-                    .graphicsLayer { alpha = contentAlphaFromBrightnessMirror }
-                    .blur("QS-Overlay") { animatedBlurRadiusPx }
-                    .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
-        ) {
-            OverlayPanel(
-                panelElement = QuickSettingsShade.Elements.Panel,
-                alignmentOnWideScreens = Alignment.End,
-                statusBarHeightPx = contentViewModel.statusBarHeightPx,
-                dimensions = shadeDimensions,
-                enableTransparency = contentViewModel.isTransparencyEnabled,
-                addShadow = contentViewModel.addShadow,
-                onScrimClicked = contentViewModel::onScrimClicked,
-                onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
-                    contentViewModel.onShadeOverlayBoundsChanged(bounds)
-                    contentViewModel.onPanelShapeInWindowChanged(
-                        ShadeScrimShape(
-                            bounds = ShadeScrimBounds(bounds),
-                            topRadius = topRadius.roundToInt(),
-                            bottomRadius = bottomRadius.roundToInt(),
+        ProvideQsPureBlackMode {
+            Box(
+                modifier =
+                    modifier
+                        .graphicsLayer { alpha = contentAlphaFromBrightnessMirror }
+                        .blur("QS-Overlay") { animatedBlurRadiusPx }
+                        .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
+            ) {
+                OverlayPanel(
+                    panelElement = QuickSettingsShade.Elements.Panel,
+                    alignmentOnWideScreens = Alignment.End,
+                    statusBarHeightPx = contentViewModel.statusBarHeightPx,
+                    dimensions = shadeDimensions,
+                    enableTransparency = contentViewModel.isTransparencyEnabled,
+                    addShadow = contentViewModel.addShadow,
+                    onScrimClicked = contentViewModel::onScrimClicked,
+                    onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
+                        contentViewModel.onShadeOverlayBoundsChanged(bounds)
+                        contentViewModel.onPanelShapeInWindowChanged(
+                            ShadeScrimShape(
+                                bounds = ShadeScrimBounds(bounds),
+                                topRadius = topRadius.roundToInt(),
+                                bottomRadius = bottomRadius.roundToInt(),
+                            )
                         )
-                    )
-                },
-                header = {
-                    if (contentViewModel.showHeader) {
-                        val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
-                        OverlayShadeHeader(
-                            viewModel = headerViewModel,
-                            notificationsHighlight = headerViewModel.inactiveChipHighlight,
-                            quickSettingsHighlight = ChipHighlightModel.Strong,
-                            showClock = true,
-                            modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                    },
+                    header = {
+                        if (contentViewModel.showHeader) {
+                            val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
+                            OverlayShadeHeader(
+                                viewModel = headerViewModel,
+                                notificationsHighlight = headerViewModel.inactiveChipHighlight,
+                                quickSettingsHighlight = ChipHighlightModel.Strong,
+                                showClock = true,
+                                modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                            )
+                        }
+                    },
+                ) {
+                    CompositionLocalProvider(
+                        LocalBlurEnabled provides contentViewModel.isTransparencyEnabled
+                    ) {
+                        QuickSettingsContainer(
+                            contentViewModel = contentViewModel,
+                            containerViewModel = quickSettingsContainerViewModel,
+                            modularQsPanelFactory = modularQsPanelFactory,
                         )
                     }
-                },
-            ) {
-                CompositionLocalProvider(
-                    LocalBlurEnabled provides contentViewModel.isTransparencyEnabled
-                ) {
-                    QuickSettingsContainer(
-                        contentViewModel = contentViewModel,
-                        containerViewModel = quickSettingsContainerViewModel,
-                        modularQsPanelFactory = modularQsPanelFactory,
-                    )
                 }
+                SnoozableHeadsUpPlaceholder(
+                    tag = "QSShadeOverlay",
+                    stackScrollView = notificationStackScrollView.get(),
+                    viewModel = hunPlaceholderViewModel,
+                )
             }
-            SnoozableHeadsUpPlaceholder(
-                tag = "QSShadeOverlay",
-                stackScrollView = notificationStackScrollView.get(),
-                viewModel = hunPlaceholderViewModel,
-            )
         }
     }
 }
