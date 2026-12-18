@@ -59,6 +59,9 @@ constructor(
         val cardBackground: VolumeDialogCardBackgroundView =
             view.requireViewById(R.id.volume_dialog_card_background)
         if (cardBackground.isBlurEnabled) {
+            cardBackground.setBlurSupported(
+                windowRootViewBlurInteractor.isBlurCurrentlySupported.value
+            )
             launchTraced("VDCVB#isBlurCurrentlySupported") {
                 windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
                     cardBackground.setBlurSupported(supported)

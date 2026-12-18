@@ -111,6 +111,10 @@ constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs
         val blur = blurDrawable ?: return
         val enabled = blurSupported && aggregatedVisible && isAttachedToWindow
         blur.setVisible(enabled, false)
+        if (enabled) {
+            // Visibility changes do not rebuild the blur path, so reapply bounds when enabling.
+            blur.setBounds(shape.bounds)
+        }
         shape.setColor(panelWithSE0(context, enabled))
         invalidate()
     }
