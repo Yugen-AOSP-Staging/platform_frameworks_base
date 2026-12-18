@@ -39,6 +39,12 @@ public interface ScreenBrightnessInteractor {
     /** Whether the current display configuration does not support user adjustments (e.g. clamshell mode) */
     public val connectedDisplayUnsupported: StateFlow<Boolean>
 
+    /** Whether automatic brightness is enabled */
+    public val isAutoBrightnessEnabledFlow: StateFlow<Boolean>
+
+    /** Toggles automatic brightness mode */
+    public fun toggleBrightnessMode()
+
     /** Sets the brightness temporarily, while the user is changing it. */
     public suspend fun setTemporaryBrightness(gammaBrightness: GammaBrightness)
 

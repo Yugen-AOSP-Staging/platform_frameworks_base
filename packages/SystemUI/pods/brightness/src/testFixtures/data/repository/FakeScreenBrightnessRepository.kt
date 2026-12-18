@@ -40,6 +40,12 @@ class FakeScreenBrightnessRepository(
         MutableStateFlow(initialBrightnessInfo.isBrightnessOverrideByWindow).asStateFlow()
     override val isConnectedDisplayUnsupported =
         MutableStateFlow(false).asStateFlow()
+    private val _isAutoBrightnessEnabled = MutableStateFlow(false)
+    override val isAutoBrightnessEnabledFlow = _isAutoBrightnessEnabled.asStateFlow()
+
+    override fun toggleBrightnessMode() {
+        _isAutoBrightnessEnabled.value = !_isAutoBrightnessEnabled.value
+    }
 
     override suspend fun getMinMaxLinearBrightness(): Pair<LinearBrightness, LinearBrightness> {
         return minMaxLinearBrightness()

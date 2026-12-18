@@ -78,6 +78,9 @@ constructor(
 
     val policyRestriction = brightnessPolicyEnforcementInteractor.brightnessPolicyRestriction
 
+    val autoMode by
+        screenBrightnessInteractor.isAutoBrightnessEnabledFlow.hydratedStateOf(false)
+
     fun showPolicyRestrictionDialog(restriction: PolicyRestriction.Restricted) {
         brightnessPolicyEnforcementInteractor.startAdminSupportDetailsDialog(restriction)
     }
@@ -125,6 +128,10 @@ constructor(
         if (supportsMirroring) {
             brightnessMirrorShowingInteractorLazy.get().setMirrorShowing(dragging)
         }
+    }
+
+    fun onIconClick() {
+        screenBrightnessInteractor.toggleBrightnessMode()
     }
 
     val showMirror by

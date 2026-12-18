@@ -44,6 +44,12 @@ public interface ScreenBrightnessRepository {
      */
     public val isConnectedDisplayUnsupported: StateFlow<Boolean>
 
+    /** Whether automatic brightness is enabled */
+    public val isAutoBrightnessEnabledFlow: StateFlow<Boolean>
+
+    /** Toggles automatic brightness mode */
+    public fun toggleBrightnessMode()
+
     /** Gets the current values for min and max brightness */
     public suspend fun getMinMaxLinearBrightness(): Pair<LinearBrightness, LinearBrightness>
 
