@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -41,6 +42,7 @@ import com.android.systemui.volume.dialog.settings.ui.viewmodel.VolumeDialogSett
 import com.android.systemui.volume.dialog.ui.binder.ViewBinder
 import com.android.systemui.volume.dialog.ui.viewmodel.VolumeDialogViewModel
 import com.android.systemui.volume.dialog.utils.isVolumeDialogOnLeft
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +88,7 @@ constructor(
     private val chipsState: VolumeDialogRingerChipsState,
     private val dialogViewModel: VolumeDialogViewModel,
     private val visibilityInteractor: VolumeDialogVisibilityInteractor,
+    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
 ) : ViewBinder {
 
     override fun CoroutineScope.bind(view: View) {
@@ -273,14 +276,26 @@ constructor(
         chipsHost.removeAllViews()
         val chipsView = ComposeView(context)
         chipsHost.addView(chipsView, matchParent())
+        val blurSupported = mutableStateOf(false)
+        if (ringerViewModel.showBlur) {
+            blurSupported.value = windowRootViewBlurInteractor.isBlurCurrentlySupported.value
+            launchTraced("VDCPVB#isBlurCurrentlySupported") {
+                windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
+                    blurSupported.value = supported
+                }
+            }
+        }
         chipsView.setContent {
             PlatformTheme {
                 val isPage by cardInteractor.isOutputPage.collectAsStateWithLifecycle()
                 val ringerModel by ringer.collectAsStateWithLifecycle()
+                val supported by blurSupported
                 VolumeDialogRingerChips(
                     state = chipsState,
                     ringer = ringerModel,
                     isPage = isPage,
+                    blurEnabled = ringerViewModel.showBlur,
+                    blurSupported = supported,
                     onFrame = ::placeChipsHost,
                     onSelect = { index ->
                         ringerButtons.value.getOrNull(index)?.let {
@@ -338,10 +353,16 @@ constructor(
                 .collect { isOpen -> if (isOpen) visibilityInteractor.resetDismissTimeout() }
         }
         cardInteractor.isExpanded
-            .onEach { chipsState.isOpen = false }
+            .onEach { isExpanded ->
+                chipsState.isExpanded = isExpanded
+                chipsState.isOpen = false
+            }
             .launchInTraced("VDCPVB#chipsExpanded", this)
         cardInteractor.isPill
-            .onEach { if (!it) chipsState.isOpen = false }
+            .onEach { isPill ->
+                chipsState.isPill = isPill
+                if (!isPill) chipsState.isOpen = false
+            }
             .launchInTraced("VDCPVB#chipsPill", this)
         launchTraced("VDCPVB#chipsLayout") {
             try {

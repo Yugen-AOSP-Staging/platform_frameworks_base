@@ -22,6 +22,7 @@ import android.graphics.drawable.LayerDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.DimenRes
 import androidx.annotation.LayoutRes
 import androidx.compose.ui.util.fastForEachIndexed
 import com.android.app.tracing.coroutines.launchInTraced
@@ -93,7 +94,9 @@ constructor(
                 floatingSliderViewBinders.fastForEachIndexed { index, sliderComponent ->
                     val sliderContainer = floatingSlidersContainer.getChildAt(index)
                     if (viewModel.showBlur) {
-                        sliderContainer.updateBackground()
+                        sliderContainer.updateBackground(
+                            R.dimen.volume_dialog_floating_slider_background_corner_radius
+                        )
                     }
                     bindSlider(sliderComponent, sliderContainer, arrayOf(sliderContainer))
                 }
@@ -101,8 +104,10 @@ constructor(
             .launchInTraced("VDSVB#sliders", this)
 
         if (viewModel.showBlur) {
+            background.updateBackground(R.dimen.volume_dialog_background_corner_radius)
             launchTraced("VDSVB#isBlurCurrentlySupported") {
                 windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
+                    background.setIsBlurSupported(supported)
                     for (child in floatingSlidersContainer.children) {
                         child.setIsBlurSupported(supported)
                     }
@@ -111,18 +116,14 @@ constructor(
         }
     }
 
-    private fun View.updateBackground() {
+    private fun View.updateBackground(@DimenRes cornerRadiusRes: Int) {
         if (background is LayerDrawable) {
             return
         }
         val surfaceEffect = background as GradientDrawable
         val blurDrawable =
             viewRootImpl.createBackgroundBlurDrawable().apply {
-                setCornerRadius(
-                    context.resources.getDimension(
-                        R.dimen.volume_dialog_floating_slider_background_corner_radius
-                    )
-                )
+                setCornerRadius(context.resources.getDimension(cornerRadiusRes))
                 setBlurRadius(
                     context.resources.getDimensionPixelSize(
                         R.dimen.volume_dialog_background_surface_blur_radius
@@ -136,7 +137,17 @@ constructor(
 
     private fun View.setIsBlurSupported(supported: Boolean) {
         val layers = (background as LayerDrawable)
-        (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
+        val blurDrawable = layers.getDrawable(0) as BackgroundBlurDrawable
+        blurDrawable.setBlurRadius(
+            if (supported) {
+                context.resources.getDimensionPixelSize(
+                    R.dimen.volume_dialog_background_surface_blur_radius
+                )
+            } else {
+                0
+            }
+        )
+        blurDrawable.setVisible(supported, false)
         (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
     }
 

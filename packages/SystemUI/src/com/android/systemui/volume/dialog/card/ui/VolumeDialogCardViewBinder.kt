@@ -428,7 +428,7 @@ constructor(
         }
 
         private fun morphButton(fraction: Float, isActive: Boolean, originX: Float, originY: Float) {
-            button.background?.alpha = if (isActive) 0 else 255
+            button.background?.alpha = if (isActive || fraction >= 1f) 0 else 255
             if (!isActive) {
                 background.clearButtonShape()
                 return

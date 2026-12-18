@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,18 +23,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +52,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.res.R
@@ -72,6 +81,8 @@ class VolumeDialogRingerChipsState @Inject constructor() {
     var pillFoldWidth by mutableFloatStateOf(0f)
     var pillChrome by mutableFloatStateOf(1f)
     var isOpen by mutableStateOf(false)
+    var isPill by mutableStateOf(false)
+    var isExpanded by mutableStateOf(false)
     var pillSlot by mutableStateOf(Rect.Zero)
     var header by mutableStateOf(Rect.Zero)
     var hostOrigin by mutableStateOf(Offset.Zero)
@@ -135,6 +146,8 @@ fun VolumeDialogRingerChips(
     state: VolumeDialogRingerChipsState,
     ringer: VolumeDialogCardRingerModel?,
     isPage: Boolean,
+    blurEnabled: Boolean,
+    blurSupported: Boolean,
     onFrame: (Rect, Float) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
@@ -143,12 +156,23 @@ fun VolumeDialogRingerChips(
         return
     }
     val colorScheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val view = LocalView.current
     val density = LocalDensity.current
     val chipSize = dimensionResource(R.dimen.volume_dialog_card_action_height)
     val chipGap = dimensionResource(R.dimen.volume_dialog_card_actions_gap)
     val cardChipWidth = dimensionResource(R.dimen.volume_dialog_card_action_width)
     val fullCorner = dimensionResource(R.dimen.volume_dialog_card_actions_corner_radius)
     val innerCorner = dimensionResource(R.dimen.volume_dialog_card_actions_inner_radius)
+    val blurRadiusDimen = dimensionResource(R.dimen.volume_dialog_background_surface_blur_radius)
+    val blurRadius = with(density) { blurRadiusDimen.toPx().roundToInt() }
+    val configuration = LocalConfiguration.current
+    val blurTint =
+        remember(context, configuration, blurSupported) {
+            Color(panelWithSE0(context, blurSupported))
+        }
+    val blurFallbackTint =
+        remember(context, configuration) { Color(panelWithSE0(context, false)) }
     val metrics =
         with(density) {
             ChipMetrics(
@@ -160,11 +184,12 @@ fun VolumeDialogRingerChips(
             )
         }
     val toSide = booleanResource(R.bool.volume_dialog_ringer_drawer_should_open_to_the_side)
-    val isLandscape =
-        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val ringerLabel = stringResource(R.string.volume_dialog_card_ringer)
     val count = ringer.buttons.size
     val isOpen = state.isOpen
+    val pillState = state.isPill && !state.isExpanded
+    val blurStyled = blurEnabled && pillState
     val motions = remember { mutableMapOf<Int, ChipMotion>() }
 
     Box(
@@ -235,6 +260,90 @@ fun VolumeDialogRingerChips(
                         label = "ringerChipContent",
                     )
                 val buttonLabel = stringResource(button.label)
+                val blurDrawable =
+                    if (blurEnabled) {
+                        remember(view) {
+                            view.viewRootImpl?.createBackgroundBlurDrawable()?.apply {
+                                setBlurRadius(0)
+                                setVisible(false, false)
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                val chipBlurActive = blurStyled && blurSupported && blurDrawable != null
+                val chipContainer =
+                    when {
+                        !blurStyled -> container
+                        isOpen && isSelected -> colorScheme.primary
+                        chipBlurActive -> blurTint
+                        else -> blurFallbackTint
+                    }
+                val chipContent =
+                    when {
+                        !blurStyled -> content
+                        isOpen && isSelected -> colorScheme.onPrimary
+                        else -> colorScheme.onSurface
+                    }
+                DisposableEffect(blurDrawable) {
+                    onDispose {
+                        blurDrawable?.apply {
+                            setBlurRadius(0)
+                            setVisible(false, false)
+                        }
+                    }
+                }
+                SideEffect {
+                    blurDrawable?.run {
+                        if (chipBlurActive) {
+                            setVisible(true, false)
+                        } else {
+                            setBlurRadius(0)
+                            setVisible(false, false)
+                        }
+                    }
+                }
+                val blurModifier =
+                    if (chipBlurActive && blurDrawable != null) {
+                        val drawable = blurDrawable
+                        Modifier.drawBehind {
+                            val corners =
+                                visualChipCorners(
+                                    state = state,
+                                    metrics = metrics,
+                                    motion = motion,
+                                    index = index,
+                                    isSelected = isSelected,
+                                    isLast = isLast,
+                                    isLandscape = isLandscape,
+                                    toSide = toSide,
+                                    size = size,
+                                )
+                            val alpha = motion.alpha.value.coerceIn(0f, 1f)
+                            val alphaInt = (alpha * 255).roundToInt()
+                            drawable.setCornerRadius(
+                                corners.topLeft,
+                                corners.topRight,
+                                corners.bottomLeft,
+                                corners.bottomRight,
+                            )
+                            drawable.setAlpha(alphaInt)
+                            drawable.setBounds(
+                                0,
+                                0,
+                                size.width.roundToInt(),
+                                size.height.roundToInt(),
+                            )
+                            drawable.setBlurRadius(if (alphaInt > 0) blurRadius else 0)
+                            if (alphaInt > 0) {
+                                drawIntoCanvas { canvas ->
+                                    drawable.draw(canvas.nativeCanvas)
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
 
                 Box(
                     contentAlignment = Alignment.Center,
@@ -264,6 +373,7 @@ fun VolumeDialogRingerChips(
                                     )
                                 }
                             }
+                            .then(blurModifier)
                             .graphicsLayer {
                                 val f = state.cardFraction
                                 val c = motion.corner.value
@@ -300,7 +410,7 @@ fun VolumeDialogRingerChips(
                                     }
                                 clip = true
                             }
-                            .background(container)
+                            .background(chipContainer)
                             .then(
                                 if (alphaTarget == 1f) {
                                     Modifier.clickable(
@@ -326,12 +436,66 @@ fun VolumeDialogRingerChips(
                 ) {
                     Icon(
                         icon = Icon.Resource(button.icon, null),
-                        tint = content,
+                        tint = chipContent,
                         modifier = Modifier.size(ChipIcon),
                     )
                 }
             }
         }
+    }
+}
+
+private data class ChipVisualCorners(
+    val topLeft: Float,
+    val topRight: Float,
+    val bottomRight: Float,
+    val bottomLeft: Float,
+)
+
+private fun visualChipCorners(
+    state: VolumeDialogRingerChipsState,
+    metrics: ChipMetrics,
+    motion: ChipMotion,
+    index: Int,
+    isSelected: Boolean,
+    isLast: Boolean,
+    isLandscape: Boolean,
+    toSide: Boolean,
+    size: Size,
+): ChipVisualCorners {
+    val f = state.cardFraction
+    val c = motion.corner.value
+    val pillFirst =
+        lerp(metrics.full, if (isSelected || index == 0) metrics.full else metrics.inner, c)
+    val pillLast =
+        lerp(metrics.full, if (isSelected || isLast) metrics.full else metrics.inner, c)
+    val cardStart =
+        lerp(
+            if (isLandscape) metrics.full else metrics.inner,
+            if (isSelected) metrics.full else metrics.inner,
+            c,
+        )
+    val pillTopEnd = if (toSide) pillLast else pillFirst
+    val pillBottomStart = if (toSide) pillFirst else pillLast
+    var ts = lerp(pillFirst, cardStart, f).coerceAtLeast(0f)
+    var te = lerp(pillTopEnd, pillLast, f).coerceAtLeast(0f)
+    var be = pillLast.coerceAtLeast(0f)
+    var bs = lerp(pillBottomStart, cardStart, f).coerceAtLeast(0f)
+    val minDimension = size.minDimension
+    if (ts + bs > minDimension) {
+        val scale = minDimension / (ts + bs)
+        ts *= scale
+        bs *= scale
+    }
+    if (te + be > minDimension) {
+        val scale = minDimension / (te + be)
+        te *= scale
+        be *= scale
+    }
+    return if (state.isLeft) {
+        ChipVisualCorners(topLeft = te, topRight = ts, bottomRight = bs, bottomLeft = be)
+    } else {
+        ChipVisualCorners(topLeft = ts, topRight = te, bottomRight = be, bottomLeft = bs)
     }
 }
 

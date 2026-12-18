@@ -16,15 +16,23 @@
 
 package com.android.systemui.volume.dialog.settings.ui.binder
 
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.widget.ImageButton
 import com.android.app.tracing.coroutines.launchInTraced
 import com.android.app.tracing.coroutines.launchTraced
+import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
+import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.settings.ui.viewmodel.VolumeDialogSettingsButtonViewModel
 import com.android.systemui.volume.dialog.ui.binder.ViewBinder
 import com.android.systemui.volume.dialog.ui.viewmodel.VolumeDialogViewModel
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.onEach
@@ -35,6 +43,7 @@ class VolumeDialogSettingsButtonViewBinder
 constructor(
     private val viewModel: VolumeDialogSettingsButtonViewModel,
     private val dialogViewModel: VolumeDialogViewModel,
+    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
 ) : ViewBinder {
 
     override fun CoroutineScope.bind(view: View) {
@@ -46,6 +55,9 @@ constructor(
 
         val hasCard = view.findViewById<View>(R.id.volume_dialog_card) != null
         if (hasCard) {
+            if (isVolumeAndPowerBlurEnabled()) {
+                bindButtonBlur(button)
+            }
             viewModel.icon
                 .onEach { button.setImageDrawable(it) }
                 .launchInTraced("VDSBVB#icon", this)
@@ -75,4 +87,57 @@ constructor(
             viewModel.onButtonClicked()
         }
     }
+
+    private fun CoroutineScope.bindButtonBlur(button: ImageButton) {
+        val original = button.background?.mutate() ?: return
+        val shape = original.findGradientDrawable() ?: return
+        val originalPadding = Rect()
+        original.getPadding(originalPadding)
+        val inset = button.resources.getDimensionPixelSize(R.dimen.volume_dialog_pill_button_inset)
+        val cornerRadius =
+            button.resources.getDimensionPixelSize(R.dimen.volume_dialog_button_size) / 2f - inset
+        val blurRadius =
+            button.resources.getDimensionPixelSize(
+                R.dimen.volume_dialog_background_surface_blur_radius
+            )
+        val blurDrawable =
+            button.viewRootImpl?.createBackgroundBlurDrawable()?.apply {
+                setCornerRadius(cornerRadius)
+                setBlurRadius(0)
+                setVisible(false, false)
+            } ?: return
+
+        val layers = LayerDrawable(arrayOf<Drawable>(blurDrawable, original))
+        layers.setLayerInset(0, inset, inset, inset, inset)
+        layers.setPadding(
+            originalPadding.left,
+            originalPadding.top,
+            originalPadding.right,
+            originalPadding.bottom,
+        )
+        button.background = layers
+
+        fun update(supported: Boolean) {
+            blurDrawable.setBlurRadius(if (supported) blurRadius else 0)
+            blurDrawable.setVisible(supported, false)
+            shape.setColor(panelWithSE0(button.context, supported))
+            button.invalidate()
+        }
+
+        update(windowRootViewBlurInteractor.isBlurCurrentlySupported.value)
+        launchTraced("VDSBVB#isBlurCurrentlySupported") {
+            windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
+                update(supported)
+            }
+        }
+    }
 }
+
+private fun Drawable.findGradientDrawable(): GradientDrawable? =
+    when (this) {
+        is GradientDrawable -> this
+        is InsetDrawable -> drawable?.findGradientDrawable()
+        is LayerDrawable ->
+            (0 until numberOfLayers).firstNotNullOfOrNull { getDrawable(it)?.findGradientDrawable() }
+        else -> null
+    }
