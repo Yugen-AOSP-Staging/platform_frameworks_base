@@ -145,7 +145,9 @@ fun ContentScope.AxTile(
                 tile.state.collect { value = it.toIconProvider() }
             }
 
-        val colors = AxTileColorsDefaults.getColorForState(uiState, compact)
+        val isDualTarget = uiState.handlesToggleClick
+        val is2x2 = span.columns == 2 && span.rows == 2
+        val colors = AxTileColorsDefaults.getColorForState(uiState, compact, isDualTarget, is2x2)
         val hapticsViewModel: TileHapticsViewModel? =
             rememberViewModel(traceName = "TileHapticsViewModel") {
                 tileHapticsViewModelFactory?.create(tile)
@@ -159,7 +161,6 @@ fun ContentScope.AxTile(
             }
         val tileShape = tileShapeOverride ?: defaultTileShape
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
-        val isDualTarget = uiState.handlesToggleClick
 
         val surfaceRevealModifier: Modifier
         val contentRevealModifier: Modifier
@@ -464,7 +465,48 @@ object AxTileColorsDefaults {
 
     @Composable
     @ReadOnlyComposable
-    fun getColorForState(uiState: TileUiState, iconOnly: Boolean): TileColors {
+    fun activeDualTargetTileColors(): TileColors =
+        TileColors(
+            background = backgroundTileColors(),
+            iconBackground = MaterialTheme.colorScheme.primary,
+            label = MaterialTheme.colorScheme.onSurface,
+            secondaryLabel = MaterialTheme.colorScheme.onSurface,
+            icon = MaterialTheme.colorScheme.onPrimary,
+        )
+
+    @Composable
+    @ReadOnlyComposable
+    fun inactiveDualTileColors(): TileColors {
+        val onSurface = MaterialTheme.colorScheme.onSurface
+        return TileColors(
+            background = backgroundTileColors(),
+            iconBackground = onSurface.copy(alpha = ICON_CHIP_ALPHA),
+            label = onSurface,
+            secondaryLabel = onSurface,
+            icon = onSurface,
+        )
+    }
+
+    @Composable
+    @ReadOnlyComposable
+    fun dualTargetTileColors(state: Int): TileColors =
+        when (state) {
+            STATE_ACTIVE -> activeDualTargetTileColors()
+            STATE_INACTIVE -> inactiveDualTileColors()
+            else -> unavailableTileColors()
+        }
+
+    @Composable
+    @ReadOnlyComposable
+    fun getColorForState(
+        uiState: TileUiState,
+        iconOnly: Boolean,
+        isDualTarget: Boolean = false,
+        is2x2: Boolean = false,
+    ): TileColors {
+        if ((isDualTarget || is2x2) && !iconOnly) {
+            return dualTargetTileColors(uiState.visualState)
+        }
         return when (uiState.visualState) {
             STATE_ACTIVE -> activeTileColors()
             STATE_INACTIVE -> inactiveTileColors()
@@ -525,3 +567,5 @@ private fun axResources(): Resources {
     LocalConfiguration.current
     return LocalResources.current
 }
+
+private const val ICON_CHIP_ALPHA = 0.12f

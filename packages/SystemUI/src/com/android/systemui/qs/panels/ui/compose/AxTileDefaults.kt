@@ -24,32 +24,29 @@ import android.service.quicksettings.Tile.STATE_INACTIVE
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
@@ -59,10 +56,8 @@ import com.android.systemui.qs.composefragment.LocalBlurEnabled
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.longPressLabelSettings
-import com.android.systemui.qs.panels.ui.compose.infinitegrid.LargeTileLabels
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.SmallTileContent
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
-import com.android.systemui.qs.panels.ui.compose.infinitegrid.bounceScale
 import com.android.systemui.qs.panels.ui.viewmodel.AccessibilityUiState
 import com.android.systemui.qs.ui.compose.borderOnFocus
 
@@ -86,6 +81,7 @@ fun computeTileScale(): Float {
 
 object AxTileDefaults {
     val LargeIconSize = 24.dp
+    val LargeIconContainerSize = 48.dp
     val IconSize = 24.dp
     val TileHeight = 72.dp
     val TileSpacing = 22.dp
@@ -134,11 +130,22 @@ fun AxLargeTileContent(
     toggleClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val scale = LocalTileScale.current
+    val focusBorderColor = MaterialTheme.colorScheme.secondary
+    val longPressLabel = longPressLabelSettings().takeIf { onLongClick != null }
+    val chipColor by
+        animateColorAsState(
+            targetValue = colors.iconBackground,
+            label = "AxLargeTileChipColor",
+        )
+    val chipIconColor by
+        animateColorAsState(
+            targetValue = colors.icon,
+            label = "AxLargeTileChipIconColor",
+        )
+
     if (span.rows == 1) {
         val isDualTarget = toggleClick != null
-        val scale = LocalTileScale.current
-        val longPressLabel = longPressLabelSettings().takeIf { onLongClick != null }
-        val focusBorderColor = MaterialTheme.colorScheme.secondary
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -149,10 +156,10 @@ fun AxLargeTileContent(
         ) {
             Box(
                 modifier =
-                    Modifier.fillMaxHeight()
-                        .widthIn(min = 48.dp * scale)
+                    Modifier.size(AxTileDefaults.LargeIconContainerSize * scale)
+                        .background(chipColor, CircleShape)
                         .thenIf(isDualTarget) {
-                            Modifier.borderOnFocus(color = focusBorderColor, iconShape.topEnd)
+                            Modifier.borderOnFocus(color = focusBorderColor, CircleShape.topEnd)
                                 .combinedClickable(
                                     onClick = toggleClick!!,
                                     onLongClick = onLongClick,
@@ -164,75 +171,78 @@ fun AxLargeTileContent(
             ) {
                 SmallTileContent(
                     iconProvider = iconProvider,
-                    color = colors.icon,
+                    color = chipIconColor,
                     size = { AxTileDefaults.LargeIconSize * scale },
                 )
             }
 
-            if (isDualTarget) {
-                Spacer(Modifier.width(AxTileDefaults.IconDividerSpacing * scale))
-                Box(
-                    Modifier.width(AxTileDefaults.DividerWidth)
-                        .height(AxTileDefaults.DividerHeight * scale)
-                        .background(AxTileDefaults.dividerColor(tileState))
-                )
-                Spacer(Modifier.width(AxTileDefaults.DividerLabelSpacing * scale))
-            } else {
-                Spacer(Modifier.width(AxTileDefaults.DividerLabelSpacing * scale))
-            }
+            Spacer(Modifier.width(AxTileDefaults.LargeTileStartPadding * scale))
 
-            LargeTileLabels(
-                label = label,
-                secondaryLabel = secondaryLabel,
-                colors = colors,
-                accessibilityUiState = accessibilityUiState,
-                isVisible = isVisible,
-                modifier =
-                    Modifier.weight(1f)
-                        .bounceScale(TransformOrigin(0f, .5f), textScale),
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!secondaryLabel.isNullOrBlank()) {
+                    Text(
+                        text = secondaryLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondaryLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         return
     }
 
-    val scale = LocalTileScale.current
-    val layoutDirection = LocalLayoutDirection.current
-    val textOrigin = if (layoutDirection == LayoutDirection.Ltr) 1f else 0f
-    val textLayoutDirection =
-        if (layoutDirection == LayoutDirection.Ltr) LayoutDirection.Rtl else LayoutDirection.Ltr
-
     Column(
         modifier =
-            modifier.padding(
-                start = AxTileDefaults.LargeTileStartPadding * scale,
-                top = AxTileDefaults.LargeTileEndPadding * scale,
-                end = AxTileDefaults.LargeTileEndPadding * scale,
-                bottom = AxTileDefaults.LargeTileEndPadding * scale,
-            )
+            modifier
+                .fillMaxSize()
+                .padding(AxTileDefaults.LargeTileEndPadding * scale),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        AxLargeTileIcon(
-            iconProvider = iconProvider,
-            colors = colors,
-            scale = scale,
-            toggleClick = toggleClick,
-            onLongClick = onLongClick,
-            modifier = Modifier.size(CommonTileDefaults.ToggleTargetSize * scale),
-        )
-        Spacer(Modifier.weight(1f))
-        Box(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.BottomEnd,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
         ) {
-            CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
-                LargeTileLabels(
-                    label = label,
-                    secondaryLabel = secondaryLabel,
-                    colors = colors,
-                    accessibilityUiState = accessibilityUiState,
-                    isVisible = isVisible,
-                    modifier =
-                        Modifier.fillMaxWidth(0.85f)
-                            .bounceScale(TransformOrigin(textOrigin, 1f), textScale),
+            AxLargeTileIcon(
+                iconProvider = iconProvider,
+                colors = colors,
+                scale = scale,
+                toggleClick = toggleClick,
+                onLongClick = onLongClick,
+                tileState = tileState,
+                modifier = Modifier.size(AxTileDefaults.LargeIconContainerSize * scale),
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!secondaryLabel.isNullOrBlank()) {
+                Text(
+                    text = secondaryLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondaryLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -246,19 +256,20 @@ private fun AxLargeTileIcon(
     scale: Float,
     toggleClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
+    tileState: Int = STATE_INACTIVE,
     modifier: Modifier = Modifier,
 ) {
     val longPressLabel = longPressLabelSettings().takeIf { onLongClick != null }
     val focusBorderColor = MaterialTheme.colorScheme.secondary
     val chipColor by
         animateColorAsState(
-            targetValue =
-                if (colors.iconBackground == Color.Transparent) {
-                    colors.icon.copy(alpha = ICON_CHIP_ALPHA)
-                } else {
-                    colors.iconBackground
-                },
+            targetValue = colors.iconBackground,
             label = "AxLargeTileIconBackground",
+        )
+    val chipIconColor by
+        animateColorAsState(
+            targetValue = colors.icon,
+            label = "AxLargeTileIconTint",
         )
     Box(
         modifier =
@@ -275,10 +286,8 @@ private fun AxLargeTileIcon(
     ) {
         SmallTileContent(
             iconProvider = iconProvider,
-            color = colors.icon,
+            color = chipIconColor,
             size = { AxTileDefaults.LargeIconSize * scale },
         )
     }
 }
-
-private const val ICON_CHIP_ALPHA = 0.12f
