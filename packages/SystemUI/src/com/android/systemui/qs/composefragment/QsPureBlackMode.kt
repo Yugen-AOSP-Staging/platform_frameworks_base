@@ -5,6 +5,7 @@
 
 package com.android.systemui.qs.composefragment
 
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.shade.ui.ShadeColors
@@ -31,10 +33,11 @@ val LocalQsPureBlackMode = staticCompositionLocalOf { false }
 fun rememberQsPureBlackMode(): Boolean {
     val context = LocalContext.current
     val resolver = context.contentResolver
-    var enabled by remember(context) {
+    val uiMode = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    var enabled by remember(context, uiMode) {
         mutableStateOf(ShadeColors.isPureBlackModeEnabled(context))
     }
-    DisposableEffect(context, resolver) {
+    DisposableEffect(context, resolver, uiMode) {
         val observer =
             object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) {

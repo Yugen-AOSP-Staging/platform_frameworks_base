@@ -17,6 +17,7 @@
 package com.android.systemui.shade.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import android.provider.Settings
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
@@ -26,14 +27,19 @@ object ShadeColors {
     private const val PURE_BLACK = 0xFF000000.toInt()
     private const val PURE_BLACK_DEFAULT = 1
 
-    /** Whether the user enabled the pure black Quick Settings/shade background. */
+    private fun isDarkTheme(context: Context): Boolean =
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    /** Whether pure black is enabled and the dark theme is active. */
     @JvmStatic
     fun isPureBlackEnabled(context: Context): Boolean =
-        Settings.Secure.getInt(
-            context.contentResolver,
-            Settings.Secure.AX_QS_PURE_BLACK,
-            PURE_BLACK_DEFAULT,
-        ) != 0
+        isDarkTheme(context) &&
+            Settings.Secure.getInt(
+                context.contentResolver,
+                Settings.Secure.AX_QS_PURE_BLACK,
+                PURE_BLACK_DEFAULT,
+            ) != 0
 
     private fun isQsBlurEnabled(context: Context): Boolean =
         Settings.System.getInt(
