@@ -83,6 +83,7 @@ fun ContentScope.OverlayPanel(
     addShadow: Boolean,
     onScrimClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    fullScreen: Boolean = false,
     onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
     },
     header: @Composable () -> Unit,
@@ -95,15 +96,24 @@ fun ContentScope.OverlayPanel(
             else -> Alignment.TopCenter
         }
     val isFullWidth = ShadeDimens.IsFullWidth
-    val panelSpec = rememberPanelExpansionMotion(isFullWidth = isFullWidth)
+    val panelSpec =
+        if (fullScreen) {
+            remember { VerticalExpandContainerSpec(isFloating = false, radius = 0.dp) }
+        } else {
+            rememberPanelExpansionMotion(isFullWidth = isFullWidth)
+        }
 
     val panelMargins =
-        dimensions?.let { Modifier.padding(it.margins) }
-            ?: Modifier.panelContainerPadding(
-                isFullWidth,
-                alignmentOnWideScreens,
-                statusBarHeightPx,
-            )
+        if (fullScreen) {
+            Modifier
+        } else {
+            dimensions?.let { Modifier.padding(it.margins) }
+                ?: Modifier.panelContainerPadding(
+                    isFullWidth,
+                    alignmentOnWideScreens,
+                    statusBarHeightPx,
+                )
+        }
 
     Box(modifier) {
         OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
@@ -119,12 +129,24 @@ fun ContentScope.OverlayPanel(
                 enableTransparency = enableTransparency,
                 addShadow = addShadow,
                 onBackgroundPlaced = onBackgroundPlaced,
-                header = header.takeIf { isFullWidth },
+                fullScreen = fullScreen,
+                contentPadding =
+                    if (fullScreen) {
+                        dimensions?.let { Modifier.padding(it.margins) }
+                            ?: Modifier.panelContainerPadding(
+                                isFullWidth,
+                                alignmentOnWideScreens,
+                                statusBarHeightPx,
+                            )
+                    } else {
+                        Modifier
+                    },
+                header = header.takeIf { isFullWidth || fullScreen },
                 content = content,
             )
         }
 
-        if (!isFullWidth) {
+        if (!isFullWidth && !fullScreen) {
             header()
         }
     }
@@ -145,6 +167,8 @@ fun ContentScope.VerticalExpandContainer(
     addShadow: Boolean,
     onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
     },
+    fullScreen: Boolean = false,
+    contentPadding: Modifier = Modifier,
     header: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -156,7 +180,7 @@ fun ContentScope.VerticalExpandContainer(
         modifier =
             Modifier.overscroll(verticalOverscrollEffect)
                 .element(panelElement)
-                .thenIf(addShadow) {
+                .thenIf(addShadow && !fullScreen) {
                     if (enableSurfaceShadow()) {
                         Modifier.surfaceShadow(shape = RoundedCornerShape(panelSpec.radius))
                     } else {
@@ -176,7 +200,7 @@ fun ContentScope.VerticalExpandContainer(
                             )
                     } else Modifier
                 )
-                .width(panelWidth)
+                .then(if (fullScreen) Modifier.fillMaxSize() else Modifier.width(panelWidth))
                 // TODO(440566878): Investigate if this can be optimized by replacing with
                 // onLayoutRectChanged.
                 .onPlaced { coordinates ->
@@ -215,7 +239,7 @@ fun ContentScope.VerticalExpandContainer(
                         }
                     }
             ) {
-                content()
+                Box(contentPadding) { content() }
             }
         },
     )

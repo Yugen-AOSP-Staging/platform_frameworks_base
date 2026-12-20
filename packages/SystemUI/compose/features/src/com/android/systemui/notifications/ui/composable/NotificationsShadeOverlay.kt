@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
@@ -67,6 +68,7 @@ import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlay
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys
 import com.android.systemui.qs.composefragment.ProvideQsPureBlackMode
+import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Overlays
@@ -93,6 +95,7 @@ constructor(
     private val stackScrollView: Lazy<NotificationScrollView>,
     private val jankMonitor: InteractionJankMonitor,
     private val lockscreenElements: LockscreenElements,
+    private val axQsSettingsRepository: AxQsSettingsRepository,
 ) : Overlay {
     override val key = Overlays.NotificationsShade
 
@@ -121,6 +124,8 @@ constructor(
             rememberViewModel("NotificationsShadeOverlay-viewModel") {
                 contentViewModelFactory.create()
             }
+        val customQsStyle by axQsSettingsRepository.customStyle.collectAsStateWithLifecycle()
+        val fullScreen = customQsStyle && viewModel.isDualShade
         val placeholderViewModel =
             rememberViewModel("NotificationsShadeOverlay-notifPlaceholderViewModel") {
                 viewModel.notificationsPlaceholderViewModelFactory.create(key)
@@ -174,6 +179,7 @@ constructor(
                 dimensions = shadeDimensions,
                 enableTransparency = viewModel.isTransparencyEnabled,
                 addShadow = viewModel.addShadow,
+                fullScreen = fullScreen,
                 modifier =
                     modifier
                         .blur("shade-Overlay") { animatedBlurRadiusPx }

@@ -192,6 +192,9 @@ constructor(
                 notificationsPlaceholderViewModelFactory.create(Overlays.QuickSettingsShade)
             }
 
+        val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+        val useModularPanel = modularPanel.axQsViewModel.useModularPanel
+
         val showBrightnessMirror =
             quickSettingsContainerViewModel.brightnessSliderViewModel.showMirror
         val contentAlphaFromBrightnessMirror by
@@ -241,6 +244,7 @@ constructor(
                     enableTransparency = contentViewModel.isTransparencyEnabled,
                     addShadow = contentViewModel.addShadow,
                     onScrimClicked = contentViewModel::onScrimClicked,
+                    fullScreen = useModularPanel,
                     onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
                         contentViewModel.onShadeOverlayBoundsChanged(bounds)
                         contentViewModel.onPanelShapeInWindowChanged(
@@ -270,7 +274,7 @@ constructor(
                         QuickSettingsContainer(
                             contentViewModel = contentViewModel,
                             containerViewModel = quickSettingsContainerViewModel,
-                            modularQsPanelFactory = modularQsPanelFactory,
+                            modularPanel = modularPanel,
                         )
                     }
                 }
@@ -305,11 +309,10 @@ private fun useBrightnessMirrorInOverlay(): Boolean {
 private fun ContentScope.QuickSettingsContainer(
     contentViewModel: QuickSettingsShadeOverlayContentViewModel,
     containerViewModel: QuickSettingsContainerViewModel,
-    modularQsPanelFactory: ModularQsPanelFactory,
+    modularPanel: ModularQsPanel,
     modifier: Modifier = Modifier,
 ) {
     val isEditing = containerViewModel.editModeViewModel.isEditing
-    val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
     val useModularPanel = modularPanel.axQsViewModel.useModularPanel
     val tileDetails =
         if (QsDetailedView.isEnabled) {

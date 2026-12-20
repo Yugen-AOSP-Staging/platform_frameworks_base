@@ -18,6 +18,7 @@
 package com.android.systemui.statusbar.notification.stack.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -48,6 +49,7 @@ constructor(
     private val placeholderRepository: NotificationPlaceholderRepository,
     private val sceneInteractor: LegacySceneInteractor,
     shadeModeInteractor: ShadeModeInteractor,
+    axQsSettingsRepository: AxQsSettingsRepository,
 ) {
     /** The bounds of the notification stack in the current scene. */
     val notificationShadeScrimBounds: StateFlow<ShadeScrimBounds?> =
@@ -66,15 +68,26 @@ constructor(
                 shadeModeInteractor.shadeModeFlow,
                 shadeModeInteractor.isFullWidthShadeFlow,
                 isExpandingFromHeadsUp,
-            ) { shadeMode, isFullWidthShade, isExpandingFromHeadsUp ->
+                axQsSettingsRepository.customStyle,
+            ) { shadeMode, isFullWidthShade, isExpandingFromHeadsUp, customStyle ->
+                val fullScreenModularShade = customStyle && shadeMode is ShadeMode.Dual
                 ShadeScrimRounding(
                     isTopRounded =
-                        when (shadeMode) {
-                            is ShadeMode.Single -> true
-                            is ShadeMode.Split -> !isExpandingFromHeadsUp
-                            is ShadeMode.Dual -> !isFullWidthShade
+                        if (fullScreenModularShade) {
+                            false
+                        } else {
+                            when (shadeMode) {
+                                is ShadeMode.Single -> true
+                                is ShadeMode.Split -> !isExpandingFromHeadsUp
+                                is ShadeMode.Dual -> !isFullWidthShade
+                            }
                         },
-                    isBottomRounded = shadeMode !is ShadeMode.Single,
+                    isBottomRounded =
+                        if (fullScreenModularShade) {
+                            false
+                        } else {
+                            shadeMode !is ShadeMode.Single
+                        },
                 )
             }
             .distinctUntilChanged()
