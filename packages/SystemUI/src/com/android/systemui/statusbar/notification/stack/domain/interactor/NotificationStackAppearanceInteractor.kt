@@ -17,6 +17,7 @@
 
 package com.android.systemui.statusbar.notification.stack.domain.interactor
 
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** An interactor which controls the appearance of the NSSL. */
 @SysUISingleton
@@ -69,21 +71,24 @@ constructor(
                 shadeModeInteractor.isFullWidthShadeFlow,
                 isExpandingFromHeadsUp,
                 axQsSettingsRepository.customStyle,
-            ) { shadeMode, isFullWidthShade, isExpandingFromHeadsUp, customStyle ->
+                sceneInteractor.transitionStateFlow.map {
+                    it is ObservableTransitionState.Transition
+                },
+            ) { shadeMode, isFullWidthShade, isExpandingFromHeadsUp, customStyle, isTransitioning ->
                 val fullScreenModularShade = customStyle && shadeMode is ShadeMode.Dual
+                val keepFullScreenSquareDuringTransition =
+                    fullScreenModularShade && !isTransitioning
                 ShadeScrimRounding(
                     isTopRounded =
-                        if (fullScreenModularShade) {
-                            false
-                        } else {
-                            when (shadeMode) {
-                                is ShadeMode.Single -> true
-                                is ShadeMode.Split -> !isExpandingFromHeadsUp
-                                is ShadeMode.Dual -> !isFullWidthShade
-                            }
+                        when {
+                            keepFullScreenSquareDuringTransition -> false
+                            shadeMode is ShadeMode.Single -> true
+                            shadeMode is ShadeMode.Split -> !isExpandingFromHeadsUp
+                            shadeMode is ShadeMode.Dual -> !isFullWidthShade
+                            else -> false
                         },
                     isBottomRounded =
-                        if (fullScreenModularShade) {
+                        if (keepFullScreenSquareDuringTransition) {
                             false
                         } else {
                             shadeMode !is ShadeMode.Single

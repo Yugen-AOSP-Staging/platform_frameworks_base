@@ -16,6 +16,8 @@
 
 package com.android.systemui.scene.ui.composable
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -96,9 +99,24 @@ fun ContentScope.OverlayPanel(
             else -> Alignment.TopCenter
         }
     val isFullWidth = ShadeDimens.IsFullWidth
+    val isTransitioning by
+        remember(layoutState) { derivedStateOf { layoutState.isTransitioning() } }
+    val fullScreenCornerRadius by
+        animateDpAsState(
+            targetValue =
+                if (isTransitioning) {
+                    OverlayPanel.Dimensions.PanelCornerRadius
+                } else {
+                    0.dp
+                },
+            animationSpec = tween(durationMillis = 200),
+            label = "OverlayPanelFullScreenCornerRadius",
+        )
     val panelSpec =
         if (fullScreen) {
-            remember { VerticalExpandContainerSpec(isFloating = false, radius = 0.dp) }
+            remember(fullScreenCornerRadius) {
+                VerticalExpandContainerSpec(isFloating = false, radius = fullScreenCornerRadius)
+            }
         } else {
             rememberPanelExpansionMotion(isFullWidth = isFullWidth)
         }
