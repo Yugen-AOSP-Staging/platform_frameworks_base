@@ -429,12 +429,6 @@ class ProtectedPluginProcessor : AbstractProcessor() {
                     // Compose methods should rethrow since compose will throw a different error at
                     // a later point anyway due to the missing endgroup calls that are skipped.
                     method.isComposable() -> {
-                        procEnv.messager.printMessage(
-                            Kind.WARNING,
-                            "$className.$methodName rethrows exceptions " +
-                                "because it is annotated with @Composable",
-                        )
-
                         if (isCaught) {
                             line("throw ex;")
                         } else {
@@ -443,12 +437,6 @@ class ProtectedPluginProcessor : AbstractProcessor() {
                     }
                     // Method with throws declaration
                     throwAttr != null -> {
-                        procEnv.messager.printMessage(
-                            Kind.WARNING,
-                            "$className.$methodName rethrows exceptions " +
-                                "because it is annotated with @ThrowsOnFailure",
-                        )
-
                         if (isCaught) {
                             line("throw ex;")
                         } else {

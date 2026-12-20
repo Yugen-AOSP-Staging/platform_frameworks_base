@@ -17,6 +17,7 @@ import android.content.Context
 import android.icu.util.TimeZone
 import android.text.format.DateFormat
 import com.android.systemui.plugins.annotations.ProtectedInterface
+import com.android.systemui.plugins.annotations.SimpleProperty
 import com.android.systemui.plugins.keyguard.VPointF
 import com.android.systemui.plugins.keyguard.VRectF
 import com.android.systemui.plugins.keyguard.data.model.AlarmData
@@ -48,6 +49,7 @@ enum class TimeFormatKind {
 @ProtectedInterface
 interface ClockEvents {
     /** Set to enable or disable swipe interaction */
+    @get:SimpleProperty
     var isReactiveTouchInteractionEnabled: Boolean
         get() = false
         set(_) {}
