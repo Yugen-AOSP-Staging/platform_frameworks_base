@@ -83,4 +83,6 @@
     <!-- QS shade focus rings -->
     <dimen name="focus_ring_wide_corner_radius">50dp</dimen>
     <dimen name="focus_ring_tight_corner_radius">12dp</dimen>
+
+    <dimen name="shade_panel_width">600dp</dimen>
 </resources>

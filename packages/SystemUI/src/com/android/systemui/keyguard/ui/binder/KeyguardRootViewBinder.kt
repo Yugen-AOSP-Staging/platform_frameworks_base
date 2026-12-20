@@ -64,6 +64,7 @@ import com.android.systemui.shared.R as sharedR
 import com.android.systemui.statusbar.CrossFadeHelper
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
+import com.android.systemui.util.ScrimUtils
 import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.ui.AnimatedValue
 import com.android.systemui.util.ui.isAnimating
@@ -189,6 +190,7 @@ object KeyguardRootViewBinder {
                     launch("$TAG#alpha") {
                         viewModel.alpha(viewState).collect { alpha ->
                             view.alpha = alpha
+                            ScrimUtils.get().setKeyguardAlpha(alpha)
                             childViews[burnInLayerId]?.alpha = alpha
                         }
                     }

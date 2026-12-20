@@ -866,6 +866,10 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
             return icon;
         }
 
+        public static synchronized void clearCache() {
+            ICONS.clear();
+        }
+
         @Override
         public Drawable getDrawable(Context context) {
             return context.getDrawable(mResId);

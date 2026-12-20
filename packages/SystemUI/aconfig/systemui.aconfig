@@ -2495,4 +2495,29 @@ flag {
     bug: "481985012"
 }
 
+
+flag {
+    name: "qs_ui_refactor_compose_fragment"
+    namespace: "systemui"
+    description: "Uses a different QS fragment in NPVC that uses the new compose UI and recommended architecture."
+    bug: "325099249"
+}
+
+flag {
+    name: "qs_compose_fragment_early_expansion"
+    namespace: "systemui"
+    description: "Start expansion from QQS into QS early when touching the shade."
+    bug: "414856236"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "shade_window_goes_around"
+    namespace: "systemui"
+    description: "Enables the shade window to move between displays"
+    bug: "362719719"
+}
+
 # go/keep-sorted end

@@ -313,4 +313,5 @@
     <item type="id" name="quick_settings_container" />
     <item type="id" name="quick_settings_panel" />
     <item type="id" name="qs_footer_actions" />
+    <item type="id" name="keyguard_widgets_area" />
 </resources>

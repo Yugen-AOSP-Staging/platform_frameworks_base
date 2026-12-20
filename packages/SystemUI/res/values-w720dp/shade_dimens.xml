@@ -18,4 +18,6 @@
 <resources>
     <!-- The width of the shade overlay panel (both notifications and quick settings). -->
     <dimen name="overlay_panel_width">474dp</dimen>
+
+    <dimen name="shade_panel_width">474dp</dimen>
 </resources>

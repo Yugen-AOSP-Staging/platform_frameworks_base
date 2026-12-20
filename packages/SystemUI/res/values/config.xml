@@ -581,7 +581,7 @@
     <string name="launcher_overlayable_package" translatable="false">com.android.launcher3</string>
 
     <!-- ThemePicker package name for overlaying icons. -->
-    <string name="themepicker_overlayable_package" translatable="false">com.android.wallpaper</string>
+    <string name="themepicker_overlayable_package" translatable="false">com.android.yugen.themepicker</string>
 
     <!-- Default rounded corner curve (a Bezier). Must match (the curved path in) rounded.xml.
          Note that while rounded.xml includes the entire path (including the horizontal and vertical
@@ -1031,7 +1031,7 @@
 
     <!-- Package name for the app that implements the wallpaper picker. -->
     <string name="config_wallpaperPickerPackage" translatable="false">
-        com.android.wallpaper
+        com.android.yugen.themepicker
     </string>
 
     <!-- Whether the floating rotation button should be on the left/right in the device's natural

@@ -17,6 +17,10 @@
 package com.android.systemui.haptics.msdl.qs
 
 import android.service.quicksettings.Tile
+import androidx.compose.runtime.Stable
+import com.android.systemui.Flags
+import com.android.systemui.dagger.SysUISingleton
+import javax.inject.Inject
 import com.android.systemui.animation.Expandable
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
@@ -167,4 +171,18 @@ constructor(
     interface Factory {
         fun create(tileViewModel: TileViewModel): TileHapticsViewModel
     }
+}
+
+
+@SysUISingleton
+@Stable
+class TileHapticsViewModelFactoryProvider
+@Inject
+constructor(private val tileHapticsViewModelFactory: TileHapticsViewModel.Factory) {
+    fun getHapticsViewModelFactory(): TileHapticsViewModel.Factory? =
+        if (Flags.msdlFeedback()) {
+            tileHapticsViewModelFactory
+        } else {
+            null
+        }
 }

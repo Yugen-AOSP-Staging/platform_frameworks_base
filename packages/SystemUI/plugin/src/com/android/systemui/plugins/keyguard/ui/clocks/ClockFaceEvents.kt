@@ -14,6 +14,7 @@
 package com.android.systemui.plugins.keyguard.ui.clocks
 
 import android.content.Context
+import android.graphics.Point
 import com.android.systemui.monet.ColorScheme
 import com.android.systemui.plugins.annotations.ProtectedInterface
 import com.android.systemui.plugins.keyguard.VRect
@@ -53,6 +54,15 @@ interface ClockFaceEvents {
 
     /** Called to notify the clock about its display. */
     fun onSecondaryDisplayChanged(onSecondaryDisplay: Boolean)
+
+    fun onStartedWakingUp() {}
+    fun onStartedGoingToSleep(isKeyguardVisible: Boolean) {}
+    fun onWakefulnessStateChanged(isWakingUp: Boolean, tapPosition: Point?) {}
+    fun onRegionDarknessChanged(isRegionDark: Boolean) {}
+    fun onScreenOff(screenOff: Boolean) {}
+    fun onDozeChanged(dozing: Boolean) {}
+    fun onDozeAmountChanged(linear: Float, eased: Float) {}
+    fun onPulsingChanged(pulsing: Boolean) {}
 }
 
 /** Contains Theming information for the clock face */
