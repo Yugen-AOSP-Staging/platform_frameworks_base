@@ -52,7 +52,6 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.Flags
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.qs.composefragment.LocalBlurEnabled
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.longPressLabelSettings
@@ -104,11 +103,7 @@ object AxTileDefaults {
 
     @Composable
     fun backgroundColor(): Color {
-        return if (LocalBlurEnabled.current) {
-            LocalAndroidColorScheme.current.surfaceEffect1
-        } else {
-            MaterialTheme.colorScheme.surfaceBright
-        }
+        return LocalAndroidColorScheme.current.surfaceEffect1
     }
 }
 

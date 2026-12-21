@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.notification.footer.ui.view;
 
 import static android.graphics.PorterDuff.Mode.SRC_ATOP;
 
-import static com.android.systemui.Flags.notificationFooterBackgroundTintOptimization;
 import static com.android.systemui.Flags.notificationShadeBlur;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
 
@@ -42,9 +41,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.android.internal.graphics.ColorUtils;
-import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.res.R;
+import com.android.systemui.shade.ui.ShadeColors;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.notification.ColorUpdateLogger;
 import com.android.systemui.statusbar.notification.row.FooterViewButton;
@@ -326,37 +325,21 @@ public class FooterView extends StackScrollerDecorView {
         final Drawable clearAllBg = theme.getDrawable(R.drawable.notif_footer_btn_background);
         final Drawable settingsBg = theme.getDrawable(R.drawable.notif_footer_btn_background);
         final Drawable historyBg = theme.getDrawable(R.drawable.notif_footer_btn_background);
-        final @ColorInt int scHigh;
-
-        if (!notificationFooterBackgroundTintOptimization()) {
-            if (notificationShadeBlur()) {
-                if (mIsBlurSupported) {
-                    Color backgroundColor = Color.valueOf(
-                            SurfaceEffectColors.surfaceEffect1(getContext()));
-                    scHigh = ColorUtils.setAlphaComponent(backgroundColor.toArgb(), 0xFF);
-                    // Apply alpha on background drawables.
-                    int backgroundAlpha = (int) (backgroundColor.alpha() * 0xFF);
-                    clearAllBg.setAlpha(backgroundAlpha);
-                    settingsBg.setAlpha(backgroundAlpha);
-                    if (historyBg != null) {
-                        historyBg.setAlpha(backgroundAlpha);
-                    }
-                } else {
-                    scHigh = mContext.getColor(
-                            com.android.internal.R.color.materialColorSurfaceContainer);
-                }
-            } else {
-                scHigh = mContext.getColor(
-                        com.android.internal.R.color.materialColorSurfaceContainerHigh);
-            }
-            if (scHigh != 0) {
-                final ColorFilter bgColorFilter = new PorterDuffColorFilter(scHigh, SRC_ATOP);
-                clearAllBg.setColorFilter(bgColorFilter);
-                settingsBg.setColorFilter(bgColorFilter);
-                historyBg.setColorFilter(bgColorFilter);
-            }
-        } else {
-            scHigh = 0;
+        final @ColorInt int scHigh = ShadeColors.notificationBackgroundColor(getContext());
+        Color backgroundColor = Color.valueOf(scHigh);
+        // Apply alpha on background drawables.
+        int backgroundAlpha = (int) (backgroundColor.alpha() * 0xFF);
+        clearAllBg.setAlpha(backgroundAlpha);
+        settingsBg.setAlpha(backgroundAlpha);
+        if (historyBg != null) {
+            historyBg.setAlpha(backgroundAlpha);
+        }
+        if (scHigh != 0) {
+            final ColorFilter bgColorFilter = new PorterDuffColorFilter(
+                    ColorUtils.setAlphaComponent(backgroundColor.toArgb(), 0xFF), SRC_ATOP);
+            clearAllBg.setColorFilter(bgColorFilter);
+            settingsBg.setColorFilter(bgColorFilter);
+            historyBg.setColorFilter(bgColorFilter);
         }
 
         mClearAllButton.setBackground(clearAllBg);

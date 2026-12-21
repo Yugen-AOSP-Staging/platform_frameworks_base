@@ -42,10 +42,10 @@ import com.android.app.animation.Interpolators;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.jank.InteractionJankMonitor.Configuration;
 import com.android.systemui.Gefingerpoken;
-import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.res.R;
 import com.android.systemui.shade.TouchLogger;
+import com.android.systemui.shade.ui.ShadeColors;
 import com.android.systemui.statusbar.NotificationShelf;
 import com.android.systemui.statusbar.notification.FakeShadowView;
 import com.android.systemui.statusbar.notification.NotificationUtils;
@@ -161,7 +161,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected void updateColors() {
-        mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
+        mNormalColor = ShadeColors.notificationBackgroundColor(getContext());
         mOpaqueColor = mContext.getColor(
                 com.android.internal.R.color.materialColorSurfaceContainer);
         mTintedRippleColor = mContext.getColor(
