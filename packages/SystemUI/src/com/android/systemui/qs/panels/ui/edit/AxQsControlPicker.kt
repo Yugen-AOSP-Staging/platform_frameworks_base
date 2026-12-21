@@ -74,6 +74,7 @@ import com.android.systemui.qs.panels.ui.compose.AxLargeTileContent
 import com.android.systemui.qs.panels.ui.compose.AxQsControlCornerRadius
 import com.android.systemui.qs.panels.ui.compose.AxQsPagerIndicator
 import com.android.systemui.qs.panels.ui.compose.AxTileDefaults
+import com.android.systemui.qs.panels.ui.compose.AxTileColorsDefaults
 import com.android.systemui.qs.panels.ui.compose.LocalTileScale
 import com.android.systemui.qs.panels.ui.compose.axQsControlShape
 import com.android.systemui.qs.panels.ui.compose.axQsGridCellWidth
@@ -573,15 +574,7 @@ fun AxQsEditTile(
     circleCells: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val tileBg = AxTileDefaults.backgroundColor()
-    val colors =
-        TileColors(
-            background = tileBg,
-            iconBackground = Color.Transparent,
-            label = MaterialTheme.colorScheme.onSurface,
-            secondaryLabel = MaterialTheme.colorScheme.onSurfaceVariant,
-            icon = MaterialTheme.colorScheme.onSurface,
-        )
+    val colors = AxTileColorsDefaults.inactiveTileColors()
     val shape =
         when {
             circleCells && span == AxQsSpan.TileDefault -> CircleShape
@@ -604,11 +597,18 @@ fun AxQsEditTile(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    SmallTileContent(
-                        iconProvider = { tile.icon },
-                        color = colors.icon,
-                        size = { compactIconSize },
-                    )
+                    Box(
+                        modifier =
+                            Modifier.size(AxTileDefaults.LargeIconContainerSize * LocalTileScale.current)
+                                .background(colors.iconBackground, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SmallTileContent(
+                            iconProvider = { tile.icon },
+                            color = colors.icon,
+                            size = { compactIconSize },
+                        )
+                    }
                     if (span.rows > 1) {
                         Spacer(Modifier.height(8.dp))
                         Text(
