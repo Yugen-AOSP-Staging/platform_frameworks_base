@@ -17,10 +17,14 @@
 package com.android.systemui.volume.dagger;
 
 import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.provider.Settings;
 
 import com.android.systemui.CoreStartable;
 import com.android.systemui.plugins.VolumeDialog;
 import com.android.systemui.statusbar.policy.ConfigurationController;
+import com.android.systemui.axion.volume.AxionVolumeDialogPlugin;
+import com.android.systemui.axion.volume.dagger.AxionVolumeSubcomponentModule;
 import com.android.systemui.volume.VolumeComponent;
 import com.android.systemui.volume.VolumeDialogComponent;
 import com.android.systemui.volume.VolumePanelDialogReceiver;
@@ -36,6 +40,8 @@ import dagger.Module;
 import dagger.multibindings.ClassKey;
 import dagger.multibindings.IntoMap;
 import dagger.multibindings.IntoSet;
+import dagger.Provides;
+import javax.inject.Provider;
 
 /** Dagger Module for code in the volume package. */
 @Module(
@@ -46,6 +52,7 @@ import dagger.multibindings.IntoSet;
                 CaptioningModule.class,
                 MediaDevicesModule.class,
                 SpatializerModule.class,
+                AxionVolumeSubcomponentModule.class,
         },
         subcomponents = {
                 VolumePanelComponent.class,
@@ -85,6 +92,18 @@ public interface VolumeModule {
     VolumeDialogPluginComponentFactory bindVolumeDialogPluginComponentFactory(
             VolumeDialogPluginComponent.Factory impl);
 
-    @Binds
-    VolumeDialog bindVolumeDialog(VolumeDialogPlugin impl);
+    @Provides
+    static VolumeDialog provideVolumeDialog(
+            Provider<AxionVolumeDialogPlugin> axionVolumeDialogPlugin,
+            Provider<VolumeDialogPlugin> volumeDialogProvider,
+            Context context) {
+        final int style = Settings.System.getInt(
+                context.getContentResolver(),
+                "volume_panel_style",
+                1);
+        if (style == 0) {
+            return volumeDialogProvider.get();
+        }
+        return axionVolumeDialogPlugin.get();
+    }
 }
