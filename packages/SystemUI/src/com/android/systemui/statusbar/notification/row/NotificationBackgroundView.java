@@ -39,8 +39,8 @@ import androidx.annotation.VisibleForTesting;
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
-import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.res.R;
+import com.android.systemui.shade.ui.ShadeColors;
 import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
 import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
@@ -119,7 +119,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 R.color.notification_state_color_light);
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
-        mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
+        mNormalColor = ShadeColors.notificationBackgroundColor(getContext());
         mBlurRadius = getResources().getDimensionPixelSize(
                 R.dimen.notification_background_blur_radius);
     }
@@ -378,6 +378,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (statefulLayer == null) {
             return;
         }
+        mNormalColor = ShadeColors.notificationBackgroundColor(getContext());
         if (mTintColor != mNormalColor) {
             ColorStateList newColor = ContrastColorUtil.isColorDark(mTintColor)
                     ? mDarkColoredStatefulColors : mLightColoredStatefulColors;

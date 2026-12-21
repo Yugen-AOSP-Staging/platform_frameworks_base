@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.LocalAndroidColorScheme
-import com.android.systemui.qs.composefragment.LocalBlurEnabled
 import kotlin.math.roundToInt
 
 @Composable
@@ -81,13 +80,7 @@ fun RingerSliderTileContent(
     val activeBg = MaterialTheme.colorScheme.primary
     val activeIcon = MaterialTheme.colorScheme.onPrimary
 
-    val blurEnabled = LocalBlurEnabled.current
-
-    val neutralBg = if (blurEnabled) {
-        LocalAndroidColorScheme.current.surfaceEffect1
-    } else {
-        MaterialTheme.colorScheme.surfaceBright
-    }
+    val neutralBg = LocalAndroidColorScheme.current.surfaceEffect1
 
     val neutralDot = MaterialTheme.colorScheme.onSurface
 

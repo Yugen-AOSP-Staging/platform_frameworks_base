@@ -31,9 +31,12 @@ import static com.android.systemui.statusbar.notification.stack.StackStateAnimat
 
 import android.animation.ObjectAnimator;
 import android.content.res.Configuration;
+import android.database.ContentObserver;
 import android.graphics.Point;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -212,6 +215,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
 
     private final GroupExpansionManager mGroupExpansionManager;
     private NotificationStackScrollLayout mView;
+    @Nullable private ContentObserver mQsPureBlackObserver;
     private TouchHandler mTouchHandler;
     private NotificationSwipeHelper mSwipeHelper;
     @Nullable
@@ -246,6 +250,24 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 public void onViewAttachedToWindow(View v) {
                     mColorUpdateLogger.logTriggerEvent("NSSLC.onViewAttachedToWindow()");
                     mConfigurationController.addCallback(mConfigurationListener);
+                    if (mQsPureBlackObserver == null) {
+                        mQsPureBlackObserver = new ContentObserver(
+                                new Handler(Looper.getMainLooper())) {
+                            @Override
+                            public void onChange(boolean selfChange) {
+                                mView.updateBgColor();
+                                mView.updateDecorViews();
+                            }
+                        };
+                    }
+                    mView.getContext().getContentResolver().registerContentObserver(
+                            Settings.Secure.getUriFor(Settings.Secure.AX_QS_PURE_BLACK),
+                            false,
+                            mQsPureBlackObserver);
+                    mView.getContext().getContentResolver().registerContentObserver(
+                            Settings.System.getUriFor(Settings.System.QS_BLUR_ENABLED),
+                            false,
+                            mQsPureBlackObserver);
                     final int newBarState = mStatusBarStateController.getState();
                     if (newBarState != mBarState) {
                         mStateListener.onStateChanged(newBarState);
@@ -264,6 +286,10 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 public void onViewDetachedFromWindow(View v) {
                     mColorUpdateLogger.logTriggerEvent("NSSLC.onViewDetachedFromWindow()");
                     mConfigurationController.removeCallback(mConfigurationListener);
+                    if (mQsPureBlackObserver != null) {
+                        mView.getContext().getContentResolver()
+                                .unregisterContentObserver(mQsPureBlackObserver);
+                    }
                     mStatusBarStateController.removeCallback(mStateListener);
                     if (mIsLargeScreenJob != null) {
                         mIsLargeScreenJob.cancel(null);

@@ -416,12 +416,7 @@ object AxTileColorsDefaults {
     @Composable
     @ReadOnlyComposable
     fun backgroundTileColors(): Color {
-        val blurEnabled = LocalBlurEnabled.current
-        return if (blurEnabled) {
-            LocalAndroidColorScheme.current.surfaceEffect1
-        } else {
-            MaterialTheme.colorScheme.surfaceBright
-        }
+        return LocalAndroidColorScheme.current.surfaceEffect1
     }
 
     @Composable
@@ -464,7 +459,7 @@ object AxTileColorsDefaults {
                 icon = onSurfaceVariantColor,
             )
         } else {
-            val bgColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = .38f)
+            val bgColor = LocalAndroidColorScheme.current.surfaceEffect1.copy(alpha = .38f)
             val textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
             return TileColors(
                 background = bgColor,

@@ -21,10 +21,12 @@ import android.content.res.Configuration
 import android.provider.Settings
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
+import com.android.systemui.common.shared.colors.SurfaceEffectColors
 import com.android.systemui.res.R
 
 object ShadeColors {
     private const val PURE_BLACK = 0xFF000000.toInt()
+    private const val PURE_BLACK_TILE_BACKGROUND = 0xFF1B1B1B.toInt()
     private const val PURE_BLACK_DEFAULT = 1
 
     private fun isDarkTheme(context: Context): Boolean =
@@ -52,6 +54,18 @@ object ShadeColors {
     @JvmStatic
     fun isPureBlackModeEnabled(context: Context): Boolean =
         isPureBlackEnabled(context) && !isQsBlurEnabled(context)
+
+    /**
+     * Resolve the notification card background. Normally this keeps the notification
+     * surfaceEffect1 color; in pure black mode it matches the #1B1B1B tile surface.
+     */
+    @JvmStatic
+    fun notificationBackgroundColor(context: Context): Int {
+        if (isPureBlackModeEnabled(context)) {
+            return PURE_BLACK_TILE_BACKGROUND
+        }
+        return SurfaceEffectColors.surfaceEffect1(context)
+    }
 
     /**
      * Calculate notification shade panel color.
