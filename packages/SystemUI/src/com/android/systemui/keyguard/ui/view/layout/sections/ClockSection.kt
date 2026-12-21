@@ -123,8 +123,12 @@ constructor(
         return constraintSet.apply {
             setVisibility(getTargetClockFace(clock).views, VISIBLE)
             setVisibility(getNonTargetClockFace(clock).views, GONE)
-            setAlpha(getTargetClockFace(clock).views, 1F)
-            setAlpha(getNonTargetClockFace(clock).views, 0F)
+            // Ax clocks own their alpha via ClockEventController.animAlpha; letting
+            // ConstraintSet force alpha here re-shows hidden clocks on blueprint refresh.
+            if (!useAxClocks) {
+                setAlpha(getTargetClockFace(clock).views, 1F)
+                setAlpha(getNonTargetClockFace(clock).views, 0F)
+            }
 
             if (!keyguardClockViewModel.isLargeClockVisible.value) {
                 if (keyguardClockViewModel.shouldDateWeatherBeBelowSmallClock.value) {

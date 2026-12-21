@@ -559,6 +559,8 @@ constructor(
         object : ScrimUtils.ScrimEventListener {
             override fun onKeyguardShowingChanged(showing: Boolean) {
                 if (showing) {
+                    depthBlockedByFading = false
+                    depthBlockedByGoingAway = false
                     refreshTime()
                 }
                 syncClockVisibility(animate = showing)
