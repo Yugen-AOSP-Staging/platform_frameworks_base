@@ -29,6 +29,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -161,6 +162,8 @@ fun ContentScope.AxTile(
             }
         val tileShape = tileShapeOverride ?: defaultTileShape
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
+        val animatedChipColor by
+            animateColorAsState(colors.iconBackground, label = "QSTileIconChipColor")
 
         val surfaceRevealModifier: Modifier
         val contentRevealModifier: Modifier
@@ -258,15 +261,23 @@ fun ContentScope.AxTile(
                 ) { isCompact ->
                     Box(Modifier.fillMaxSize()) {
                         if (isCompact) {
-                            SmallTileContent(
-                                iconProvider = iconProvider,
-                                color = colors.icon,
-                                size = { compactIconSize },
+                            Box(
                                 modifier =
-                                    Modifier.align(Alignment.Center).bounceScale {
-                                        contentBounceable.iconBounceScale
-                                    },
-                            )
+                                    Modifier.align(Alignment.Center)
+                                        .bounceScale { contentBounceable.iconBounceScale }
+                                        .size(
+                                            AxTileDefaults.LargeIconContainerSize *
+                                                LocalTileScale.current
+                                        )
+                                        .background(animatedChipColor, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SmallTileContent(
+                                    iconProvider = iconProvider,
+                                    color = colors.icon,
+                                    size = { compactIconSize },
+                                )
+                            }
                         } else {
                             val iconShape by AxTileColorsDefaults.animateIconShapeAsState(uiState.visualState)
                             val secondaryClick: (() -> Unit)? =
@@ -417,23 +428,25 @@ object AxTileColorsDefaults {
     @ReadOnlyComposable
     fun activeTileColors(): TileColors =
         TileColors(
-            background = MaterialTheme.colorScheme.primary,
-            iconBackground = Color.Transparent,
-            label = MaterialTheme.colorScheme.onPrimary,
-            secondaryLabel = MaterialTheme.colorScheme.onPrimary,
+            background = backgroundTileColors(),
+            iconBackground = MaterialTheme.colorScheme.primary,
+            label = MaterialTheme.colorScheme.onSurface,
+            secondaryLabel = MaterialTheme.colorScheme.onSurface,
             icon = MaterialTheme.colorScheme.onPrimary,
         )
 
     @Composable
     @ReadOnlyComposable
-    fun inactiveTileColors(): TileColors =
-        TileColors(
+    fun inactiveTileColors(): TileColors {
+        val onSurface = MaterialTheme.colorScheme.onSurface
+        return TileColors(
             background = backgroundTileColors(),
-            iconBackground = Color.Transparent,
-            label = MaterialTheme.colorScheme.onSurface,
-            secondaryLabel = MaterialTheme.colorScheme.onSurface,
-            icon = MaterialTheme.colorScheme.onSurface,
+            iconBackground = onSurface.copy(alpha = ICON_CHIP_ALPHA),
+            label = onSurface,
+            secondaryLabel = onSurface,
+            icon = onSurface,
         )
+    }
 
     @Composable
     @ReadOnlyComposable
@@ -504,9 +517,6 @@ object AxTileColorsDefaults {
         isDualTarget: Boolean = false,
         is2x2: Boolean = false,
     ): TileColors {
-        if ((isDualTarget || is2x2) && !iconOnly) {
-            return dualTargetTileColors(uiState.visualState)
-        }
         return when (uiState.visualState) {
             STATE_ACTIVE -> activeTileColors()
             STATE_INACTIVE -> inactiveTileColors()
