@@ -16,6 +16,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.TransitionKeys.ClickTriggeredTransition
+import com.android.systemui.scene.shared.model.TransitionKeys.ShadePanelSwipe
 import com.android.systemui.scene.shared.model.TransitionKeys.SlightlyFasterShadeTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.SystemCommunalTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
@@ -52,6 +53,7 @@ import com.android.systemui.scene.ui.composable.transitions.lockscreenToQuickSet
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSingleShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSplitShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSupervisionTransition
+import com.android.systemui.scene.ui.composable.transitions.notificationsShadeToQuickSettingsShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.quickSettingsToAlwaysOnDisplayTransition
 import com.android.systemui.scene.ui.composable.transitions.quickSettingsToShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.shadeToAlwaysOnDisplayTransition
@@ -541,6 +543,13 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                         revealHaptics = revealHaptics,
                     )
                 }
+            }
+            from(
+                Overlays.NotificationsShade,
+                to = Overlays.QuickSettingsShade,
+                key = ShadePanelSwipe,
+            ) {
+                notificationsShadeToQuickSettingsShadeTransition()
             }
             from(Overlays.Bouncer, to = Scenes.Dream) { fromBouncerTransition() }
             from(

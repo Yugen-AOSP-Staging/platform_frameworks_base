@@ -182,6 +182,7 @@ constructor(
                 fullScreen = fullScreen,
                 modifier =
                     modifier
+                        .element(NotificationsShade.Elements.Root)
                         .blur("shade-Overlay") { animatedBlurRadiusPx }
                         .container(shadeContainerState),
                 onScrimClicked = viewModel::onScrimClicked,
@@ -354,6 +355,7 @@ constructor(
 
 object NotificationsShade {
     object Elements {
+        val Root = ElementKey("NotificationsShadeOverlayRoot")
         val Panel = ElementKey("NotificationsShadeOverlayPanel")
         val StatusBar = ElementKey("NotificationsShadeOverlayStatusBar")
     }

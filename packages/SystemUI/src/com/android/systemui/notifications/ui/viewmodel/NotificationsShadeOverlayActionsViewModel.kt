@@ -23,29 +23,76 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.UserActionResult.HideOverlay
 import com.android.compose.animation.scene.UserActionResult.ShowOverlay
 import com.android.compose.animation.scene.UserActionResult.ShowOverlay.HideCurrentOverlays
+import com.android.systemui.plugins.statusbar.StatusBarStateController
+import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.TransitionKeys.ShadePanelSwipe
 import com.android.systemui.scene.ui.viewmodel.SceneContainerArea.TopEdgeEndHalf
 import com.android.systemui.scene.ui.viewmodel.UserActionsViewModel
+import com.android.systemui.statusbar.StatusBarState
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Models the UI state for the user actions for navigating to other scenes or overlays. */
-class NotificationsShadeOverlayActionsViewModel @AssistedInject constructor() :
-    UserActionsViewModel() {
+class NotificationsShadeOverlayActionsViewModel
+@AssistedInject
+constructor(
+    private val axQsSettingsRepository: AxQsSettingsRepository,
+    private val statusBarStateController: StatusBarStateController,
+) : UserActionsViewModel() {
 
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
-        setActions(
-            mapOf(
-                Swipe.Up to HideOverlay(Overlays.NotificationsShade),
-                Back to HideOverlay(Overlays.NotificationsShade),
-                Swipe.Down(fromSource = TopEdgeEndHalf) to
+        combine(
+            axQsSettingsRepository.quickPanelOnLeft,
+            statusBarStateController.stateChanges(),
+        ) { quickPanelOnLeft, statusBarState ->
+            buildMap {
+                put(Swipe.Up, HideOverlay(Overlays.NotificationsShade))
+                put(Back, HideOverlay(Overlays.NotificationsShade))
+                put(
+                    Swipe.Down(fromSource = TopEdgeEndHalf),
                     ShowOverlay(
                         Overlays.QuickSettingsShade,
                         hideCurrentOverlays = HideCurrentOverlays.Some(Overlays.NotificationsShade),
                     ),
-            )
-        )
+                )
+                if (statusBarState == StatusBarState.SHADE) {
+                    // Swipe toward the side where the Quick Settings panel lives.
+                    val showQuickSettings =
+                        ShowOverlay(
+                            Overlays.QuickSettingsShade,
+                            transitionKey = ShadePanelSwipe,
+                            hideCurrentOverlays =
+                                HideCurrentOverlays.Some(Overlays.NotificationsShade),
+                        )
+                    if (quickPanelOnLeft) {
+                        put(Swipe.Right, showQuickSettings)
+                    } else {
+                        put(Swipe.Left, showQuickSettings)
+                    }
+                }
+            }
+        }
+            .collect { actions -> setActions(actions) }
     }
+
+    private fun StatusBarStateController.stateChanges() =
+        callbackFlow {
+                trySend(state)
+                val listener =
+                    object : StatusBarStateController.StateListener {
+                        override fun onStateChanged(newState: Int) {
+                            trySend(newState)
+                        }
+                    }
+                addCallback(listener)
+                awaitClose { removeCallback(listener) }
+            }
+            .distinctUntilChanged()
 
     @AssistedFactory
     interface Factory {

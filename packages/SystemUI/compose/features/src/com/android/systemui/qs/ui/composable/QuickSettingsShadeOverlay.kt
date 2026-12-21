@@ -232,6 +232,7 @@ constructor(
             Box(
                 modifier =
                     modifier
+                        .element(QuickSettingsShade.Elements.Root)
                         .graphicsLayer { alpha = contentAlphaFromBrightnessMirror }
                         .blur("QS-Overlay") { animatedBlurRadiusPx }
                         .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
@@ -849,6 +850,7 @@ private fun NightLightButton(
 
 object QuickSettingsShade {
     object Elements {
+        val Root = ElementKey("QuickSettingsShadeOverlayRoot")
         val StatusBar = ElementKey("QuickSettingsShadeOverlayStatusBar")
         val Panel = ElementKey("QuickSettingsShadeOverlayPanel")
         val Header = ElementKey("QuickSettingsShadeOverlayHeader")

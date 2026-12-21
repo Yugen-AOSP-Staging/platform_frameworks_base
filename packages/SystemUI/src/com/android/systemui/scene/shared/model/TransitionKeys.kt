@@ -46,4 +46,7 @@ object TransitionKeys {
      * A scene transition that happens on a mouse click or tap event, as opposed to a swipe event.
      */
     val ClickTriggeredTransition = TransitionKey("ClickTriggeredTransition")
+
+    /** Horizontal swipe between the separate notifications and Quick Settings panels. */
+    val ShadePanelSwipe = TransitionKey("ShadePanelSwipe")
 }
