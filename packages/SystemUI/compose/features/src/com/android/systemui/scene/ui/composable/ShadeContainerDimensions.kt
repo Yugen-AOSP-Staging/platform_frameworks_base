@@ -77,6 +77,7 @@ fun calculatePreloadedResources(
     windowInsetTop: Dp,
     windowInsetEnd: Dp,
     windowInsetBottom: Dp,
+    quickPanelOnLeft: Boolean = false,
 ): SceneContainerPreloadedResources {
     return with(density) {
         when (shadeMode) {
@@ -108,6 +109,7 @@ fun calculatePreloadedResources(
                         windowInsetTop = windowInsetTop,
                         windowInsetEnd = windowInsetEnd,
                         windowInsetBottom = windowInsetBottom,
+                        quickPanelOnLeft = quickPanelOnLeft,
                     )
                 }
         }
@@ -215,8 +217,10 @@ private fun Density.calculateFloatingDualShadeResources(
     windowInsetTop: Dp,
     windowInsetEnd: Dp,
     windowInsetBottom: Dp,
+    quickPanelOnLeft: Boolean,
 ): SceneContainerPreloadedResources {
-    val alignNotificationsToEnd = resources.getBoolean(R.bool.config_notificationShadeOnTopEnd)
+    val alignNotificationsToEnd =
+        quickPanelOnLeft || resources.getBoolean(R.bool.config_notificationShadeOnTopEnd)
 
     return SceneContainerPreloadedResourcesImpl(
         isFullWidthShade = false,
@@ -233,7 +237,8 @@ private fun Density.calculateFloatingDualShadeResources(
             ),
         quickSettingsShadeDimens =
             calculateFloatingDualShadeDimensions(
-                horizontalAlignment = Alignment.End,
+                horizontalAlignment =
+                    if (quickPanelOnLeft) Alignment.Start else Alignment.End,
                 resources = resources,
                 screenWidth = screenWidth,
                 windowInsetStart = windowInsetStart,

@@ -28,7 +28,9 @@ import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeViewModel
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.TransitionKeys.ShadePanelSwipe
+import com.android.systemui.scene.shared.model.TransitionKeys.ShadePanelSwipeReverse
 import com.android.systemui.scene.ui.viewmodel.SceneContainerArea.BottomEdge
+import com.android.systemui.scene.ui.viewmodel.SceneContainerArea.TopEdgeEndHalf
 import com.android.systemui.scene.ui.viewmodel.SceneContainerArea.TopEdgeStartHalf
 import com.android.systemui.scene.ui.viewmodel.UserActionsViewModel
 import com.android.systemui.statusbar.StatusBarState
@@ -65,7 +67,9 @@ constructor(
                 }
 
                 put(
-                    Swipe.Down(fromSource = TopEdgeStartHalf),
+                    Swipe.Down(
+                        fromSource = if (quickPanelOnLeft) TopEdgeEndHalf else TopEdgeStartHalf
+                    ),
                     ShowOverlay(
                         Overlays.NotificationsShade,
                         hideCurrentOverlays =
@@ -78,7 +82,8 @@ constructor(
                     val showNotifications =
                         ShowOverlay(
                             Overlays.NotificationsShade,
-                            transitionKey = ShadePanelSwipe,
+                            transitionKey =
+                                if (quickPanelOnLeft) ShadePanelSwipeReverse else ShadePanelSwipe,
                             hideCurrentOverlays =
                                 HideCurrentOverlays.Some(Overlays.QuickSettingsShade),
                         )

@@ -17,6 +17,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.TransitionKeys.ClickTriggeredTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.ShadePanelSwipe
+import com.android.systemui.scene.shared.model.TransitionKeys.ShadePanelSwipeReverse
 import com.android.systemui.scene.shared.model.TransitionKeys.SlightlyFasterShadeTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.SystemCommunalTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
@@ -550,6 +551,13 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 key = ShadePanelSwipe,
             ) {
                 notificationsShadeToQuickSettingsShadeTransition()
+            }
+            from(
+                Overlays.NotificationsShade,
+                to = Overlays.QuickSettingsShade,
+                key = ShadePanelSwipeReverse,
+            ) {
+                notificationsShadeToQuickSettingsShadeTransition(quickSettingsOnLeft = true)
             }
             from(Overlays.Bouncer, to = Scenes.Dream) { fromBouncerTransition() }
             from(

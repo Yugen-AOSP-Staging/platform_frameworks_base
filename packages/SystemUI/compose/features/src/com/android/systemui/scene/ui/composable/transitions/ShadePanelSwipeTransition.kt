@@ -25,11 +25,19 @@ import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Horizontal swipe between the separate notifications and Quick Settings panels. */
-fun TransitionBuilder.notificationsShadeToQuickSettingsShadeTransition() {
+fun TransitionBuilder.notificationsShadeToQuickSettingsShadeTransition(
+    quickSettingsOnLeft: Boolean = false,
+) {
     spec = tween(durationMillis = ShadePanelSwipeDuration.inWholeMilliseconds.toInt())
 
-    translate(NotificationsShade.Elements.Root, Edge.Left)
-    translate(QuickSettingsShade.Elements.Root, Edge.Right)
+    translate(
+        NotificationsShade.Elements.Root,
+        if (quickSettingsOnLeft) Edge.Right else Edge.Left,
+    )
+    translate(
+        QuickSettingsShade.Elements.Root,
+        if (quickSettingsOnLeft) Edge.Left else Edge.Right,
+    )
     fractionRange(easing = Easing { smoothStep(it) }) {
         fade(NotificationsShade.Elements.Root)
         fade(QuickSettingsShade.Elements.Root)

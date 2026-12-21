@@ -71,6 +71,9 @@ interface ShadeModeInteractor {
     )
     val notificationStackHorizontalAlignment: Alignment.Horizontal
 
+    /** Whether Quick Settings is on the left and notifications are on the right. */
+    val quickPanelOnLeft: Boolean
+
     /** Convenience shortcut for querying whether the current [shadeMode] is [ShadeMode.Dual]. */
     val isDualShade: Boolean
         get() = shadeMode is ShadeMode.Dual
@@ -154,6 +157,9 @@ constructor(
     @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeMode"))
     override val shadeModeFlow: Flow<ShadeMode> = snapshotFlowBuilder.snapshotFlow { shadeMode }
 
+    override val quickPanelOnLeft: Boolean
+        get() = shadeConfigRepository.quickPanelOnLeft
+
     @Deprecated(
         "Remove once unified_shade_dimensions is enabled by default",
         ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
@@ -166,7 +172,10 @@ constructor(
                 is ShadeMode.Dual -> {
                     if (isFullWidthShade) {
                         Alignment.CenterHorizontally
-                    } else if (shadeConfigRepository.isNotificationShadeOnTopEnd) {
+                    } else if (
+                        shadeConfigRepository.quickPanelOnLeft ||
+                            shadeConfigRepository.isNotificationShadeOnTopEnd
+                    ) {
                         Alignment.End
                     } else {
                         Alignment.Start
@@ -189,6 +198,8 @@ constructor(@param:Main private val snapshotFlowBuilder: SnapshotFlowBuilder) :
     override val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlowBuilder.snapshotFlow {
         isFullWidthShade
     }
+
+    override val quickPanelOnLeft: Boolean by mutableStateOf(false)
 
     @Deprecated(
         "Remove once unified_shade_dimensions is enabled by default",

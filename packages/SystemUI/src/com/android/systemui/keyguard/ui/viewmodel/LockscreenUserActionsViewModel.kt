@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.viewmodel.UserActionsViewModel
@@ -46,6 +47,7 @@ constructor(
     private val communalInteractor: CommunalInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
+    private val axQsSettingsRepository: AxQsSettingsRepository,
 ) : UserActionsViewModel() {
 
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
@@ -59,7 +61,8 @@ constructor(
                     deviceEntryInteractor.isUnlocked,
                     communalInteractor.isCommunalAvailable,
                     shadeModeInteractor.shadeModeFlow,
-                ) { isDeviceUnlocked, isCommunalAvailable, shadeMode ->
+                    axQsSettingsRepository.quickPanelOnLeft,
+                ) { isDeviceUnlocked, isCommunalAvailable, shadeMode, quickPanelOnLeft ->
                     buildList {
                             if (isCommunalAvailable) {
                                 add(Swipe.Start to Scenes.Communal)
@@ -75,7 +78,8 @@ constructor(
                                 when (shadeMode) {
                                     ShadeMode.Single -> singleShadeActions()
                                     ShadeMode.Split -> splitShadeActions()
-                                    ShadeMode.Dual -> dualShadeActions()
+                                    ShadeMode.Dual ->
+                                        dualShadeActions(quickPanelOnLeft = quickPanelOnLeft)
                                 }
                             )
                         }

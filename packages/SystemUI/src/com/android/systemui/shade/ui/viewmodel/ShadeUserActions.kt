@@ -69,15 +69,22 @@ fun splitShadeActions(): Array<Pair<UserAction, UserActionResult>> {
 
 /** Returns collection of [UserAction] to [UserActionResult] pairs for opening the dual shade. */
 fun dualShadeActions(
-    twoFingerSwipeEnabled: Boolean = true
+    twoFingerSwipeEnabled: Boolean = true,
+    quickPanelOnLeft: Boolean = false,
 ): Array<Pair<UserAction, UserActionResult>> {
+    val quickSettingsTopEdge =
+        if (quickPanelOnLeft) {
+            SceneContainerArea.TopEdgeStartHalf
+        } else {
+            SceneContainerArea.TopEdgeEndHalf
+        }
     return buildList {
             allPointerTypesButMouse {
                 // Don't add the "single pointer swipe down" actions for PointerType.Mouse because
                 // it is easy to accidentally trigger them when trying to dragging windows.
                 add(Swipe.Down(pointerType = it) to Overlays.NotificationsShade)
                 add(
-                    Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf, pointerType = it) to
+                    Swipe.Down(fromSource = quickSettingsTopEdge, pointerType = it) to
                         Overlays.QuickSettingsShade
                 )
             }

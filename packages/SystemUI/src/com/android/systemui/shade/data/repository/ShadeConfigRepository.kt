@@ -96,6 +96,10 @@ constructor(
     var isNotificationShadeOnTopEnd: Boolean by mutableStateOf(false)
         private set
 
+    /** Whether Quick Settings should be on the left and notifications on the right. */
+    var quickPanelOnLeft: Boolean by mutableStateOf(false)
+        private set
+
     /**
      * Whether the shade layout should be Split Shade (`true`) or Single Shade (`false`). Only
      * applicable when Dual Shade is disabled.
@@ -141,7 +145,16 @@ constructor(
                                 }
                         }
                 }
+
+                launch {
+                    secureSettingsRepository
+                        .boolSetting(QUICK_PANEL_ON_LEFT, defaultValue = false)
+                        .flowOn(backgroundDispatcher)
+                        .collect { settingValue -> quickPanelOnLeft = settingValue }
+                }
             }
         }
     }
 }
+
+private const val QUICK_PANEL_ON_LEFT = "ax_qs_quick_panel_on_left"

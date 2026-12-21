@@ -49,4 +49,7 @@ object TransitionKeys {
 
     /** Horizontal swipe between the separate notifications and Quick Settings panels. */
     val ShadePanelSwipe = TransitionKey("ShadePanelSwipe")
+
+    /** Horizontal swipe when Quick Settings is on the left and notifications are on the right. */
+    val ShadePanelSwipeReverse = TransitionKey("ShadePanelSwipeReverse")
 }

@@ -34,4 +34,8 @@ constructor(private val shadeModeInteractor: ShadeModeInteractor) {
     /** @see ShadeModeInteractor.shadeMode */
     val shadeMode
         get() = shadeModeInteractor.shadeMode
+
+    /** @see ShadeModeInteractor.quickPanelOnLeft */
+    val quickPanelOnLeft
+        get() = shadeModeInteractor.quickPanelOnLeft
 }

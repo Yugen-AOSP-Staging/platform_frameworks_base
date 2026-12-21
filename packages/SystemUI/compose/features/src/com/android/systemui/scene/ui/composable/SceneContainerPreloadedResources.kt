@@ -187,6 +187,7 @@ private fun rememberSceneContainerPreloadedResourcesWithShadeDimensions(
 
     val isFullWidth = viewModel.isFullWidthShade
     val shadeMode = viewModel.shadeMode
+    val quickPanelOnLeft = viewModel.quickPanelOnLeft
 
     return remember(
         resources,
@@ -198,6 +199,7 @@ private fun rememberSceneContainerPreloadedResourcesWithShadeDimensions(
         windowInsetBottom,
         isFullWidth,
         shadeMode,
+        quickPanelOnLeft,
     ) {
         calculatePreloadedResources(
             resources = resources,
@@ -209,6 +211,7 @@ private fun rememberSceneContainerPreloadedResourcesWithShadeDimensions(
             windowInsetBottom = windowInsetBottom,
             isFullWidthShade = isFullWidth,
             shadeMode = shadeMode,
+            quickPanelOnLeft = quickPanelOnLeft,
         )
     }
 }
