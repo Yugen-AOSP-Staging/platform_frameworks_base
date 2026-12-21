@@ -98,8 +98,11 @@ fun ProvideQsPureBlackMode(content: @Composable () -> Unit) {
                         shadeInactive = Color(0xFF1B1B1B),
                         shadeDisabled = Color(0xFF1F1F1F),
                         underSurface = Color(0xFF1B1B1B),
-                        surfaceEffect0 = Color.Black,
-                        surfaceEffect0Fallback = Color.Black,
+                        // Keep the translucent notification scrim layer over the pure black
+                        // panel so combined shade retains the same dual-tone look as the
+                        // blur and non-pure-black fallback paths.
+                        surfaceEffect0 = Color(0x801B1B1B),
+                        surfaceEffect0Fallback = Color(0x801B1B1B),
                         surfaceEffect1 = Color(0xFF1B1B1B),
                         surfaceEffect2 = Color(0xFF1F1F1F),
                         surfaceEffect3 = Color(0xFF1F1F1F),
