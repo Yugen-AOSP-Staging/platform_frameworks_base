@@ -31,7 +31,6 @@ import android.content.pm.ApplicationInfo
 import android.telephony.TelephonyCallback
 import android.os.UserHandle
 import android.telephony.TelephonyManager
-import lineageos.providers.LineageSettings
 import com.android.systemui.axion.volume.domain.model.AxionAppVolumeModel
 import com.android.systemui.axion.volume.domain.model.AxionVolumeStreamModel
 import com.android.systemui.axion.volume.dagger.AxionVolumeScope
@@ -92,6 +91,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     companion object {
         private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
         private const val STREAM_MUTE_CHANGED_ACTION = "android.media.STREAM_MUTE_CHANGED_ACTION"
+        private const val VOLUME_PANEL_ON_LEFT = "volume_panel_on_left"
 
         val TRACKED_STREAMS = listOf(
             AudioManager.STREAM_MUSIC,
@@ -235,7 +235,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     .flowOn(backgroundDispatcher)
 
     override val isLeftSideFlow: Flow<Boolean> = settingsFlow(
-        uri = LineageSettings.Secure.getUriFor(LineageSettings.Secure.VOLUME_PANEL_ON_LEFT),
+        uri = Settings.Secure.getUriFor(VOLUME_PANEL_ON_LEFT),
         getValue = ::isLeftSide
     )
 
@@ -332,9 +332,9 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     }
 
     private fun isLeftSide(): Boolean =
-        LineageSettings.Secure.getInt(
+        Settings.Secure.getInt(
             context.contentResolver,
-            LineageSettings.Secure.VOLUME_PANEL_ON_LEFT,
+            VOLUME_PANEL_ON_LEFT,
             0
         ) != 0
 
