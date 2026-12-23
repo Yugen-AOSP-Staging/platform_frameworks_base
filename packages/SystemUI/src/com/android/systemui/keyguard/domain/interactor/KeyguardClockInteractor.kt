@@ -124,18 +124,12 @@ constructor(
         }
 
     val clockSize: StateFlow<ClockSize> =
-        selectedClockSize
-            .flatMapLatestConflated { selectedSize ->
-                if (selectedSize == ClockSizeSetting.SMALL) {
-                    flowOf(ClockSize.SMALL)
-                } else {
-                    dynamicClockSize
-                }
-            }
+        dynamicClockSize
+            .map { ClockSize.SMALL }
             .stateIn(
                 scope = applicationScope,
                 started = SharingStarted.Eagerly,
-                initialValue = ClockSize.LARGE,
+                initialValue = ClockSize.SMALL,
             )
 
     val clockShouldBeCentered: Flow<Boolean> =

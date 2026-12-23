@@ -17,6 +17,7 @@ import android.content.Context
 import android.icu.util.TimeZone
 import android.text.format.DateFormat
 import com.android.systemui.plugins.annotations.ProtectedInterface
+import com.android.systemui.plugins.annotations.ProtectedReturn
 import com.android.systemui.plugins.keyguard.VPointF
 import com.android.systemui.plugins.keyguard.VRectF
 import com.android.systemui.plugins.keyguard.data.model.AlarmData
@@ -47,6 +48,12 @@ enum class TimeFormatKind {
 /** Events that should call when various rendering parameters change */
 @ProtectedInterface
 interface ClockEvents {
+    @get:ProtectedReturn("return false;")
+    /** Set to enable or disable swipe interaction */
+    var isReactiveTouchInteractionEnabled: Boolean // TODO(b/364664388): Remove/Rename
+        get() = false
+        set(value) {}
+
     /** Call whenever timezone changes */
     fun onTimeZoneChanged(timeZone: TimeZone)
 
@@ -64,6 +71,14 @@ interface ClockEvents {
 
     /** Call with zen/dnd information */
     fun onZenDataChanged(data: ZenData)
+    fun onUiModeChanged(isDarkTheme: Boolean) {}
+    fun onDateChanged() {}
+    fun onClockDataChanged(data: ClockData) {}
+    fun onMetadataChanged(track: String, artist: String, packageName: String) {}
+    fun onPlaybackStateChanged(playing: Boolean) {}
+    fun onNowPlayingUpdate(nowPlayingText: String) {}
+    fun onClockLayoutChanged(isCentered: Boolean, isLargeClockVisible: Boolean) {}
+    fun onDepthEffectVisibilityChanged(visible: Boolean) {}
 }
 
 class ClockEventListeners {

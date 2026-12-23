@@ -163,7 +163,14 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
                     view?.let {
                         parent.removeAllViews()
                         (view.parent as? ViewGroup)?.removeView(view)
-                        parent.addView(view)
+                        view.visibility = View.VISIBLE
+                        parent.addView(
+                            view,
+                            FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ),
+                        )
                     } ?: run { parent.removeAllViews() }
                 },
                 modifier =
