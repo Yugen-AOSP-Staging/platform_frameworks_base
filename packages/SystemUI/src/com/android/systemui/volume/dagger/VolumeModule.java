@@ -25,6 +25,7 @@ import com.android.systemui.plugins.VolumeDialog;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.axion.volume.AxionVolumeDialogPlugin;
 import com.android.systemui.axion.volume.dagger.AxionVolumeSubcomponentModule;
+import com.android.systemui.volume.SelectableVolumeDialog;
 import com.android.systemui.volume.VolumeComponent;
 import com.android.systemui.volume.VolumeDialogComponent;
 import com.android.systemui.volume.VolumePanelDialogReceiver;
@@ -97,13 +98,7 @@ public interface VolumeModule {
             Provider<AxionVolumeDialogPlugin> axionVolumeDialogPlugin,
             Provider<VolumeDialogPlugin> volumeDialogProvider,
             Context context) {
-        final int style = Settings.System.getInt(
-                context.getContentResolver(),
-                "volume_panel_style",
-                1);
-        if (style == 0) {
-            return volumeDialogProvider.get();
-        }
-        return axionVolumeDialogPlugin.get();
+        return new SelectableVolumeDialog(
+                context, axionVolumeDialogPlugin, volumeDialogProvider);
     }
 }

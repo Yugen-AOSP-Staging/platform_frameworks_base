@@ -235,7 +235,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     .flowOn(backgroundDispatcher)
 
     override val isLeftSideFlow: Flow<Boolean> = settingsFlow(
-        uri = Settings.Secure.getUriFor(VOLUME_PANEL_ON_LEFT),
+        uri = Settings.System.getUriFor(VOLUME_PANEL_ON_LEFT),
         getValue = ::isLeftSide
     )
 
@@ -332,7 +332,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     }
 
     private fun isLeftSide(): Boolean =
-        Settings.Secure.getInt(
+        Settings.System.getInt(
             context.contentResolver,
             VOLUME_PANEL_ON_LEFT,
             0
