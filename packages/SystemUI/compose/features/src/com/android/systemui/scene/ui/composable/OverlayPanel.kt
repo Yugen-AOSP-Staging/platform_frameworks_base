@@ -96,12 +96,7 @@ fun ContentScope.OverlayPanel(
             else -> Alignment.TopCenter
         }
     val isFullWidth = ShadeDimens.IsFullWidth
-    val panelSpec =
-        if (fullScreen) {
-            remember { VerticalExpandContainerSpec(isFloating = false, radius = 0.dp) }
-        } else {
-            rememberPanelExpansionMotion(isFullWidth = isFullWidth)
-        }
+    val panelSpec = rememberPanelExpansionMotion(isFullWidth = isFullWidth)
 
     val panelMargins =
         if (fullScreen) {
